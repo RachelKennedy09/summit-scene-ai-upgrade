@@ -8,6 +8,7 @@ const IMPORT_CANDIDATE_STATUSES = [
   "rejected",
   "duplicate",
   "error",
+  "expired",
 ];
 const IMPORT_CANDIDATE_TOWNS = ["Banff", "Canmore", "Lake Louise"];
 const IMPORT_CANDIDATE_SCHEDULE_TYPES = ["single", "recurring"];
@@ -187,6 +188,11 @@ const importCandidateSchema = new mongoose.Schema(
       trim: true,
     },
     sourceSnapshot: {
+      type: mongoose.Schema.Types.Mixed,
+    },
+    // Last source values explicitly accepted by an admin. This stays fixed
+    // while newer source data awaits review, so published edits can be kept.
+    acceptedSourceSnapshot: {
       type: mongoose.Schema.Types.Mixed,
     },
     sourceChangeDiff: {

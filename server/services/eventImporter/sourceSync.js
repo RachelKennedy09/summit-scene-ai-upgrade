@@ -22,6 +22,7 @@ const TRACKED_CHANGE_FIELDS = [
   "recurrence",
   "price",
   "ticketUrl",
+  "imageUrl",
   "sourceUrl",
 ];
 
@@ -266,12 +267,12 @@ export async function recordSeenSourceCandidate(candidate, source, { checkedAt =
   let existingCandidate = sourceKey
     ? await ImportCandidate.findOne({
         $or: lookupConditions,
-        status: { $in: ["pending", "approved", "duplicate", "error"] },
+        status: { $in: ["pending", "approved", "duplicate", "error", "expired"] },
       })
     : null;
   if (!existingCandidate && !candidate.startTime && sourceUrl && sourceUrl !== sourceRootUrl) {
     const possibleOccurrences = await ImportCandidate.find({ source: source?._id, sourceUrl,
-      startDate: candidate.startDate, status: { $in: ["pending", "approved", "duplicate", "error"] } }).limit(2);
+      startDate: candidate.startDate, status: { $in: ["pending", "approved", "duplicate", "error", "expired"] } }).limit(2);
     // Only reuse a previous time when the page identifies one occurrence.
     if (possibleOccurrences.length === 1) existingCandidate = possibleOccurrences[0];
   }
@@ -312,6 +313,7 @@ export async function recordSeenSourceCandidate(candidate, source, { checkedAt =
     existingCandidateStatus: existingCandidate?.status,
     sourceKey,
     sourceSnapshot: nextSnapshot,
+    acceptedSourceSnapshot: existingCandidate?.acceptedSourceSnapshot || previousSnapshot,
     sourceChangeDiff: hasDiff ? diff : existingCandidate?.sourceChangeDiff,
     sourceLastChangedAt: hasDiff ? checkedAt : existingCandidate?.sourceLastChangedAt,
     sourceChangedThisRun: hasDiff,

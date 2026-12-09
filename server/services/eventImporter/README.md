@@ -51,6 +51,22 @@ The review checklist supports selecting individual unpublished events or all loa
 
 ## Extraction and review
 
+The admin review screen separates new items, items needing review, past imports,
+and possible duplicates. Duplicate cleanup marks candidates instead of deleting
+them. Past pending listings can be archived to the `expired` state; this keeps
+their source identity and importer history while removing them from the active
+approval queue. The older `Date:` cleanup now retains those records as rejected
+history as well.
+
+When an admin approves or applies an update, the importer records the accepted
+source snapshot separately from the latest fetched snapshot. If the published
+event has a field that differs from the last accepted source value, applying a
+source update keeps that published value. Newly fetched values remain reviewable
+in the candidate and source-change summary. This also protects edits made on the
+published event detail screen. Past events remain hidden by the existing public
+feed date filtering; archiving past candidates does not hard-delete event or
+candidate records.
+
 The importer reads structured JSON-LD graphs, referenced places, postal addresses, ISO timestamps and HTML microdata. It combines overlapping calendar representations and follows same-site detail links for missing venue/time facts. Existing reviewed venue, address and time values survive partial source responses. UTC event timestamps are converted to America/Edmonton; offset timestamps preserve the source's local clock.
 
 Detail requests use the existing robots rules, rate limits, retries and timeouts. `EVENT_IMPORT_MAX_DETAIL_PAGES_PER_SOURCE` defaults to 40 additional detail pages per source per run. A detail failure leaves calendar facts intact. Missing venue/time values are flagged and excluded from bulk approval; they are never invented. Date-only/all-day listings also need manual review when no time is supplied. A capped batch does not mark unprocessed events as missing.

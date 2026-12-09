@@ -20,6 +20,21 @@ function normalizeString(value) {
   return trimmed || undefined;
 }
 
+function getBowValleyDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Edmonton", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function pastListingDateQuery(today) {
+  return { $or: [
+    { endDate: { $lt: today } },
+    { startDate: { $lt: today }, $or: [{ endDate: { $exists: false } }, { endDate: null }, { endDate: "" }] },
+  ] };
+}
+
 function isDateRange(startDate, endDate) {
   return (
     /^\d{4}-\d{2}-\d{2}$/.test(String(startDate || "")) &&
@@ -107,6 +122,54 @@ function candidateToEventPayload(candidate, overrides = {}, userId) {
   };
 }
 
+function normalizeComparable(value) {
+  if (value === undefined || value === null) return "";
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value?.toObject === "function") return normalizeComparable(value.toObject());
+  if (typeof value === "string") return value.trim().replace(/\s+/g, " ");
+  if (Array.isArray(value)) return value.map(normalizeComparable);
+  if (typeof value === "object") {
+    return Object.keys(value).sort().reduce((result, key) => {
+      result[key] = normalizeComparable(value[key]);
+      return result;
+    }, {});
+  }
+  return value;
+}
+
+function normalizedComparable(value) {
+  return JSON.stringify(normalizeComparable(value));
+}
+
+function keepPublishedManualEdits(payload, event, sourceSnapshot = {}, sourceChangeDiff = {}, hasAcceptedSnapshot = false) {
+  const fieldMap = [
+    ["title", "title"], ["description", "description"], ["town", "town"],
+    ["listingType", "listingType"], ["category", "category"], ["categories", "categories"],
+    ["venue", "locationName"], ["address", "address"], ["startDate", "date"],
+    ["startTime", "time"], ["endTime", "endTime"], ["scheduleType", "scheduleType"],
+    ["recurrence", "recurrence"], ["price", "priceRange"], ["ticketUrl", "bookingUrl"],
+    ["imageUrl", "imageUrl"],
+  ];
+  let preservedVenue = false;
+  let preservedAddress = false;
+  for (const [sourceField, eventField] of fieldMap) {
+    const liveValue = event[eventField];
+    const baseline = !hasAcceptedSnapshot && Object.prototype.hasOwnProperty.call(sourceChangeDiff, sourceField)
+      ? sourceChangeDiff[sourceField]?.previous
+      : sourceSnapshot[sourceField];
+    if (sourceField === "ticketUrl" && !baseline) baseline = sourceSnapshot.sourceUrl;
+    if (normalizedComparable(liveValue) !== normalizedComparable(baseline)) {
+      payload[eventField] = liveValue;
+      if (sourceField === "venue") preservedVenue = true;
+      if (sourceField === "address") preservedAddress = true;
+    }
+  }
+  if (preservedVenue || preservedAddress) {
+    payload.location = [payload.locationName, payload.address].filter(Boolean).join(" - ") || undefined;
+  }
+  return payload;
+}
+
 async function checkLiveDuplicate(payload, candidate) {
   const existing = await Event.find({ town: payload.town,
     $or: [{ date: payload.date }, { scheduleType: "recurring" }] })
@@ -133,6 +196,7 @@ function acceptReview(candidate, overrides = {}) {
   candidate.sourceMissingSince = undefined;
   candidate.sourceMissingChecks = 0;
   candidate.sourceChangeDiff = {};
+  candidate.acceptedSourceSnapshot = candidate.sourceSnapshot || {};
 }
 
 function candidateToDuplicateComparable(candidate) {
@@ -154,16 +218,25 @@ function candidateToDuplicateComparable(candidate) {
 router.get("/candidates", authMiddleware, isAdmin, async (req, res) => {
   try {
     const status = normalizeString(req.query?.status) || "pending";
+    const today = getBowValleyDate();
     const query =
-      status === "all"
+      status === "expired"
+        ? { $or: [
+            { status: "expired" },
+            { status: "pending", ...pastListingDateQuery(today) },
+          ] }
+        : status === "all"
         ? {}
         : status === "review" || status === "needs-review"
           ? { needsReview: true, status: { $in: ["pending", "approved", "error"] } }
           : status === "pending"
             ? { $or: [{ status: "pending" }, { needsReview: true, status: { $in: ["approved", "error"] } }] }
             : { status };
+    const parsedSkip = Number.parseInt(req.query?.skip, 10);
+    const skip = Number.isFinite(parsedSkip) ? Math.max(0, Math.min(parsedSkip, 100000)) : 0;
     const candidates = await ImportCandidate.find(query)
-      .sort({ needsReview: -1, sourceLastChangedAt: -1, discoveredAt: -1 })
+      .sort({ needsReview: -1, sourceLastChangedAt: -1, discoveredAt: -1, _id: -1 })
+      .skip(skip)
       .limit(100)
       .populate("duplicateOf", "title town date locationName")
       .populate("approvedEvent", "title town date");
@@ -284,10 +357,19 @@ router.post("/candidates/:id/approve", authMiddleware, isAdmin, async (req, res)
     if (!candidate) return res.status(404).json({ message: "Candidate not found." });
 
     if (candidate.status === "approved" && candidate.approvedEvent) {
-      const updatePayload = candidateToEventPayload(
+      let updatePayload = candidateToEventPayload(
         candidate,
         req.body?.event || {},
         req.user.userId
+      );
+      const publishedEvent = await Event.findById(candidate.approvedEvent);
+      if (!publishedEvent) return res.status(404).json({ message: "The published event no longer exists. Refresh the review list." });
+      updatePayload = keepPublishedManualEdits(
+        updatePayload,
+        publishedEvent,
+        candidate.acceptedSourceSnapshot || candidate.sourceSnapshot || {},
+        candidate.sourceChangeDiff || {},
+        Boolean(candidate.acceptedSourceSnapshot)
       );
       delete updatePayload.createdBy;
       // These fields are cleared by $unset below. MongoDB rejects any path
@@ -395,14 +477,23 @@ router.post("/candidates/approve-high-confidence", authMiddleware, isAdmin, asyn
 
 router.post("/candidates/cleanup-stale", authMiddleware, isAdmin, async (req, res) => {
   try {
-    const result = await ImportCandidate.deleteMany({
+    const result = await ImportCandidate.updateMany({
       status: "pending",
       title: /^Date:/,
+    }, {
+      $set: {
+        status: "rejected",
+        needsReview: false,
+        reviewedAt: new Date(),
+        reviewedBy: req.user.userId,
+        importNotes: "Archived as an unusable date-only importer result.",
+      },
+      $unset: { reviewReason: "" },
     });
 
     return res.json({
-      message: "Stale date-title import candidates removed.",
-      deletedCount: result.deletedCount || 0,
+      message: "Stale date-title imports archived with their history retained.",
+      archivedCount: result.modifiedCount || 0,
     });
   } catch (error) {
     console.error("Error cleaning stale import candidates:", error);
@@ -477,6 +568,26 @@ router.post("/candidates/cleanup-duplicates", authMiddleware, isAdmin, async (re
   } catch (error) {
     console.error("Error cleaning duplicate import candidates:", error);
     return res.status(500).json({ message: "Could not clean duplicate import candidates." });
+  }
+});
+
+router.post("/candidates/archive-expired", authMiddleware, isAdmin, async (req, res) => {
+  try {
+    const today = getBowValleyDate();
+    const result = await ImportCandidate.updateMany(
+      { status: "pending", ...pastListingDateQuery(today) },
+      { $set: {
+        status: "expired",
+        needsReview: false,
+        reviewedAt: new Date(),
+        reviewedBy: req.user.userId,
+        importNotes: "Archived from the importer queue because this event has passed.",
+      }, $unset: { reviewReason: "" } }
+    );
+    return res.json({ archivedCount: result.modifiedCount || 0 });
+  } catch (error) {
+    console.error("Error archiving expired import candidates:", error);
+    return res.status(500).json({ message: "Could not archive expired import candidates." });
   }
 });
 

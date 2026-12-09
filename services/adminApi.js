@@ -196,10 +196,11 @@ export async function updateAdminAccount(email, isAdmin, token) {
   }
 }
 
-export async function fetchImportCandidates(token, status = "pending") {
+export async function fetchImportCandidates(token, status = "pending", skip = 0) {
   try {
     const params = new URLSearchParams();
     params.set("status", status);
+    params.set("skip", String(Math.max(0, Number(skip) || 0)));
     const res = await fetchWithTimeout(
       `${API_BASE_URL}/api/event-import/candidates?${params.toString()}`,
       { headers: buildHeaders(token) }
@@ -342,6 +343,32 @@ export async function cleanupStaleImportCandidates(token) {
     );
   }
 
+  return data;
+}
+
+export async function cleanupDuplicateImportCandidates(token) {
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/api/event-import/candidates/cleanup-duplicates`,
+    { method: "POST", headers: buildHeaders(token) }
+  );
+  const data = await readJsonSafely(res);
+  if (!res.ok) {
+    throw toUserFriendlyError(new Error(data.message || `Failed to clean duplicate imports (${res.status})`),
+      "We couldn't clean duplicate imported events right now.");
+  }
+  return data;
+}
+
+export async function archiveExpiredImportCandidates(token) {
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/api/event-import/candidates/archive-expired`,
+    { method: "POST", headers: buildHeaders(token) }
+  );
+  const data = await readJsonSafely(res);
+  if (!res.ok) {
+    throw toUserFriendlyError(new Error(data.message || `Failed to archive past imports (${res.status})`),
+      "We couldn't archive past imported events right now.");
+  }
   return data;
 }
 

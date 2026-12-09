@@ -11,7 +11,7 @@ import { findPreviousSourceCandidate } from "./previousDecision.js";
 function buildCandidateQuery(candidate) {
   if (candidate.existingCandidateId) return {
     _id: candidate.existingCandidateId,
-    status: { $in: ["pending", "approved", "duplicate", "error"] },
+    status: { $in: ["pending", "approved", "duplicate", "error", "expired"] },
   };
   return {
     $or: [
@@ -24,7 +24,7 @@ function buildCandidateQuery(candidate) {
         ...(candidate.startTime ? { startTime: candidate.startTime } : {}),
       },
     ],
-    status: { $in: ["pending", "approved", "duplicate", "error"] },
+    status: { $in: ["pending", "approved", "duplicate", "error", "expired"] },
   };
 }
 

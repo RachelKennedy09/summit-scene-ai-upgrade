@@ -27,8 +27,10 @@ import {
 import { getEventListingType } from "../../utils/eventCategory.js";
 import {
   approveHighConfidenceImportCandidates,
+  archiveExpiredImportCandidates,
   approveImportCandidate,
   cleanupStaleImportCandidates,
+  cleanupDuplicateImportCandidates,
   createEventSource,
   deleteEventSource,
   fetchEventSources,
@@ -89,13 +91,15 @@ export default function EventImportReviewScreen() {
   const [timePickerTarget, setTimePickerTarget] = useState(null);
   const [sourceEditing, setSourceEditing] = useState(null);
   const [sourceForm, setSourceForm] = useState({});
-  const selectableIds = candidates.filter((candidate) => candidate.status !== "approved")
+  const [candidateView, setCandidateView] = useState("pending");
+  const [hasMoreCandidates, setHasMoreCandidates] = useState(false);
+  const selectableIds = candidates.filter((candidate) => ["pending", "duplicate", "error"].includes(candidate.status))
     .map(getCandidateId).filter(Boolean);
   const selectedCandidateIds = selectedIds.filter((id) => selectableIds.includes(id));
   const allSelected = selectableIds.length > 0 && selectedCandidateIds.length === selectableIds.length;
 
   useEffect(() => {
-    const visibleIds = new Set(candidates.filter((candidate) => candidate.status !== "approved").map(getCandidateId));
+    const visibleIds = new Set(candidates.filter((candidate) => ["pending", "duplicate", "error"].includes(candidate.status)).map(getCandidateId));
     setSelectedIds((current) => current.filter((id) => visibleIds.has(id)));
   }, [candidates]);
 
@@ -131,16 +135,18 @@ export default function EventImportReviewScreen() {
       ]);
   }
 
-  async function loadImportData() {
+  async function loadImportData({ appendCandidates = false } = {}) {
     if (!user?.isAdmin || !token) return;
     try {
       setLoading(true);
       setError("");
+      const candidateSkip = appendCandidates ? candidates.length : 0;
       const [nextCandidates, nextSources] = await Promise.all([
-        fetchImportCandidates(token, "pending"),
+        fetchImportCandidates(token, candidateView, candidateSkip),
         fetchEventSources(token),
       ]);
-      setCandidates(nextCandidates);
+      setCandidates((current) => appendCandidates ? [...current, ...nextCandidates] : nextCandidates);
+      setHasMoreCandidates(nextCandidates.length === 100);
       setSources(nextSources);
     } catch (loadError) {
       setError(loadError.message || "Could not load event imports.");
@@ -149,9 +155,13 @@ export default function EventImportReviewScreen() {
     }
   }
 
+  async function handleLoadMoreCandidates() {
+    await loadImportData({ appendCandidates: true });
+  }
+
   useEffect(() => {
     loadImportData();
-  }, [token, user?.isAdmin]);
+  }, [token, user?.isAdmin, candidateView]);
 
   async function handleApprove(candidate) {
     const candidateId = getCandidateId(candidate);
@@ -386,8 +396,8 @@ export default function EventImportReviewScreen() {
       setWorkingLabel("Cleaning bad imports...");
       const result = await cleanupStaleImportCandidates(token);
       Alert.alert(
-        "Bad imports cleaned",
-        `${result.deletedCount || 0} stale date-title candidates removed.`
+        "Bad imports archived",
+        `${result.archivedCount || 0} stale date-title candidates archived. Their history was kept.`
       );
       await loadImportData();
     } catch (cleanupError) {
@@ -396,6 +406,41 @@ export default function EventImportReviewScreen() {
       setWorking(false);
       setWorkingLabel("");
     }
+  }
+
+  async function handleCleanupDuplicates() {
+    try {
+      setWorking(true);
+      setWorkingLabel("Checking duplicate imports...");
+      const result = await cleanupDuplicateImportCandidates(token);
+      Alert.alert("Duplicate check complete", `${result.markedDuplicateCount || 0} candidates were moved out of the pending queue. No listings were deleted.`);
+      await loadImportData();
+    } catch (cleanupError) {
+      Alert.alert("Could not check duplicates", cleanupError.message);
+    } finally {
+      setWorking(false);
+      setWorkingLabel("");
+    }
+  }
+
+  function handleArchiveExpired() {
+    Alert.alert("Archive past imports?", "Past pending items will leave the active queue. Their records will be kept as rejected history to help prevent them being re-imported.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Archive past items", style: "destructive", onPress: async () => {
+        try {
+          setWorking(true);
+          setWorkingLabel("Archiving past imports...");
+          const result = await archiveExpiredImportCandidates(token);
+          Alert.alert("Past imports archived", `${result.archivedCount || 0} past candidates archived. Import history was kept.`);
+          await loadImportData();
+        } catch (archiveError) {
+          Alert.alert("Could not archive past imports", archiveError.message);
+        } finally {
+          setWorking(false);
+          setWorkingLabel("");
+        }
+      } },
+    ]);
   }
 
   function openSourceEditor(source = null) {
@@ -774,12 +819,40 @@ export default function EventImportReviewScreen() {
 
         <View style={styles.sectionHeaderRow}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>
-            New events found
+            {candidateView === "pending" ? "New events found" : candidateView === "review" ? "Needs review" : candidateView === "expired" ? "Past imports" : "Possible duplicates"}
           </Text>
           <Text style={[styles.meta, { color: theme.textMuted }]}>
-            {candidates.length} pending
+            {candidates.length} loaded
           </Text>
         </View>
+
+        <View style={styles.rowActions}>
+          {[["pending", "New"], ["review", "Needs review"], ["expired", "Past"], ["duplicate", "Duplicates"]].map(([view, label]) => (
+            <Pressable key={view} accessibilityRole="button" accessibilityState={{ selected: candidateView === view }}
+              disabled={working || loading} onPress={() => setCandidateView(view)}
+              style={[styles.smallOutlineButton, { borderColor: candidateView === view ? theme.accent : theme.border,
+                backgroundColor: candidateView === view ? (theme.accentSoft || theme.background) : "transparent" }]}>
+              <Text style={[styles.smallOutlineText, { color: candidateView === view ? theme.accent : theme.text }]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {candidateView === "pending" ? (
+          <View style={styles.rowActions}>
+            <Pressable disabled={working || loading} onPress={handleCleanupDuplicates}
+              style={[styles.smallOutlineButton, { borderColor: theme.border }, working && styles.buttonDisabled]}>
+              <Text style={[styles.smallOutlineText, { color: theme.text }]}>Find duplicates</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {candidateView === "expired" && candidates.some((candidate) => candidate.status === "pending") ? (
+          <View style={styles.rowActions}>
+            <Pressable disabled={working || loading} onPress={handleArchiveExpired}
+              style={[styles.smallButton, { backgroundColor: theme.danger || "#B42318" }, working && styles.buttonDisabled]}>
+              <Text style={[styles.smallButtonText, { color: theme.textOnAccent }]}>Archive all past pending items</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         {selectableIds.length > 0 ? (
           <View style={styles.rowActions}>
@@ -815,7 +888,7 @@ export default function EventImportReviewScreen() {
         {error ? <Text style={[styles.statusText, { color: theme.textMuted }]}>{error}</Text> : null}
         {!loading && candidates.length === 0 ? (
           <Text style={[styles.statusText, { color: theme.textMuted }]}>
-            No pending import candidates.
+            {candidateView === "expired" ? "No past imports." : candidateView === "review" ? "No items need review." : candidateView === "duplicate" ? "No possible duplicates." : "No pending import candidates."}
           </Text>
         ) : null}
 
@@ -824,7 +897,7 @@ export default function EventImportReviewScreen() {
             key={getCandidateId(candidate)}
             style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
           >
-            {candidate.status !== "approved" ? (
+            {["pending", "duplicate", "error"].includes(candidate.status) ? (
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityLabel={`Select ${candidate.title || "event"} for rejection`}
@@ -873,7 +946,7 @@ export default function EventImportReviewScreen() {
               </Text>
             </View>
             <Text style={[styles.meta, { color: theme.textMuted }]}>
-              [getListingTypeLabel(getEventListingType(candidate)), candidate.category, candidate.sourceName].filter(Boolean).join(" | ")}
+              {[getListingTypeLabel(getEventListingType(candidate)), candidate.category, candidate.sourceName].filter(Boolean).join(" | ")}
             </Text>
             {candidate.importNotes ? (
               <Text style={[styles.notes, { color: theme.textMuted }]}>
@@ -887,7 +960,7 @@ export default function EventImportReviewScreen() {
               </Text>
             ) : null}
             <View style={styles.rowActions}>
-              <Pressable
+              {candidateView !== "expired" && ["pending", "approved"].includes(candidate.status) ? <Pressable
                 disabled={working}
                 onPress={() => handleApprove(candidate)}
                 style={[
@@ -899,7 +972,7 @@ export default function EventImportReviewScreen() {
                 <Text style={[styles.smallButtonText, { color: theme.textOnAccent }]}>
                   {candidate.status === "approved" ? "Apply Update" : "Approve"}
                 </Text>
-              </Pressable>
+              </Pressable> : null}
               <Pressable
                 disabled={working}
                 onPress={() => setPreviewing(candidate)}
@@ -913,7 +986,7 @@ export default function EventImportReviewScreen() {
                   Preview
                 </Text>
               </Pressable>
-              <Pressable
+              {candidate.status === "pending" && candidateView !== "expired" ? <Pressable
                 disabled={working}
                 onPress={() => openEdit(candidate)}
                 style={[
@@ -925,8 +998,8 @@ export default function EventImportReviewScreen() {
                 <Text style={[styles.smallOutlineText, { color: theme.text }]}>
                   Edit
                 </Text>
-              </Pressable>
-              <Pressable
+              </Pressable> : null}
+              {["pending", "duplicate", "error"].includes(candidate.status) ? <Pressable
                 disabled={working}
                 onPress={() => handleReject(candidate)}
                 style={[
@@ -938,7 +1011,7 @@ export default function EventImportReviewScreen() {
                 <Text style={[styles.smallOutlineText, { color: theme.text }]}>
                   Reject
                 </Text>
-              </Pressable>
+              </Pressable> : null}
               <Pressable
                 onPress={() => candidate.sourceUrl && Linking.openURL(candidate.sourceUrl)}
                 style={[styles.smallOutlineButton, { borderColor: theme.border }]}
@@ -950,6 +1023,12 @@ export default function EventImportReviewScreen() {
             </View>
           </View>
         ))}
+        {!loading && hasMoreCandidates ? (
+          <Pressable disabled={working} onPress={handleLoadMoreCandidates}
+            style={[styles.secondaryButton, { borderColor: theme.border }, working && styles.buttonDisabled]}>
+            <Text style={[styles.secondaryButtonText, { color: theme.text }]}>Load 100 more</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
       <Modal
         animationType="slide"
