@@ -10,6 +10,25 @@ export const COMMUNITY_SUPPORT_CATEGORIES = [
   "Accessibility",
 ];
 
+export const SPECIALS_LISTING_CATEGORIES = [
+  "Happy Hours",
+  "Food Specials",
+  "Drink Specials",
+  "Daily Deals",
+  "Restaurant Promotions",
+];
+
+export const TOUR_LISTING_CATEGORIES = [
+  "Sightseeing Tours",
+  "Wildlife Tours",
+  "Outdoor Adventures",
+  "Guided Hiking",
+  "Winter Activities",
+  "Scenic Experiences",
+  "Excursions",
+  "Water Activities",
+];
+
 export const EVENT_CATEGORY_GROUPS = [
   {
     title: "Arts & Creativity",
@@ -44,6 +63,7 @@ export const EVENT_CATEGORY_GROUPS = [
       "Coffee",
       "Cooking Classes",
       "Farmers Markets",
+      ...SPECIALS_LISTING_CATEGORIES,
       "Food Tours",
       "Food Trucks",
       "Pop-Up Dinners",
@@ -128,6 +148,7 @@ export const EVENT_CATEGORY_GROUPS = [
   {
     title: "Tours & Experiences",
     options: [
+      ...TOUR_LISTING_CATEGORIES,
       "Canoe Tours",
       "Distillery Tours",
       "Food Tours",

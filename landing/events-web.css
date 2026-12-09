@@ -128,3 +128,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;margin:22px 0}
 
 
 .detail-media{margin:0 0 24px}.detail-media figcaption{margin-top:8px}.detail-media [hidden]{display:none}
+
+.listing-type-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0 0 10px;border-bottom:1px solid var(--border)}
+.listing-type-tabs a{flex:1 1 120px;text-align:center;padding:11px 14px;border:1px solid var(--border);border-radius:999px;font-size:14px;font-weight:700;color:var(--ink);white-space:normal}
+.listing-type-tabs a[aria-current=page]{background:var(--green);border-color:var(--green);color:#fff}
+@media(max-width:620px){.listing-type-tabs{justify-content:flex-start}.listing-type-tabs a{flex:1 1 calc(50% - 8px);font-size:12px;padding:10px 12px}}
+
+.card-host{font-size:12px!important;font-weight:700;color:var(--green)!important}

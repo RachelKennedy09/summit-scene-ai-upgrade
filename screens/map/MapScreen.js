@@ -50,6 +50,7 @@ import {
   EVENT_CATEGORIES,
   getEventCategoryFilterOptions,
   getEventCategoryGroups,
+  SPECIALS_LISTING_CATEGORIES,
 } from "../../constants/eventCategories";
 
 // Simple list of towns for the selector modal
@@ -295,6 +296,7 @@ function isTourListing(event) {
 
 function isRestaurantSpecialListing(event) {
   return eventHasCategoryValue(event, [
+    ...SPECIALS_LISTING_CATEGORIES,
     "Restaurant Specials",
     "Brunch",
     "Cocktail Nights",

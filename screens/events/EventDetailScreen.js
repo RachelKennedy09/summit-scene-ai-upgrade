@@ -7,7 +7,12 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { getEventCategory } from "../../utils/eventCategory.js";
+import {
+  getEventCategory,
+  getEventListingCategoryLabel,
+  isSpecialListing,
+  isTourListing,
+} from "../../utils/eventCategory.js";
 import { eventUrl } from "../../utils/eventLinks.js";
 import {
   View,
@@ -294,7 +299,10 @@ export default function EventDetailScreen({ route }) {
   const eventImageSource = getEventImageSource(event);
   const eventCategories = [getEventCategory(event)].filter(Boolean);
   const category = eventCategories[0] || "Event";
-  const categoryLabel = category;
+  const isTour = isTourListing(event);
+  const isSpecial = isSpecialListing(event);
+  const isDirectoryListing = isTour || isSpecial;
+  const categoryLabel = getEventListingCategoryLabel(event);
   const town = event?.town || "";
   const locationName = event?.locationName || event?.location || "";
   const address = event?.address || "";
@@ -304,8 +312,13 @@ export default function EventDetailScreen({ route }) {
   const priceRange = event?.priceRange || "";
   const bookingRequired = Boolean(event?.bookingRequired);
   const bookingUrl = normalizeExternalUrl(event?.bookingUrl);
+  const externalListingUrl = bookingUrl || (isSpecial ? normalizeExternalUrl(host?.website) : "");
 
   const { dateLabel, timeLabel } = getDetailScheduleLabels(event || {});
+  const availableDays =
+    event?.scheduleType === "recurring" && event?.recurrence?.weekdays?.length
+      ? event.recurrence.weekdays.join(", ")
+      : dateLabel;
 
   useEffect(() => {
     setHeroImageFailed(false);
@@ -834,13 +847,16 @@ export default function EventDetailScreen({ route }) {
   };
 
   const handleOpenBookingUrl = () => {
-    if (!bookingUrl) return;
+    const targetUrl = isDirectoryListing ? externalListingUrl : bookingUrl;
+    if (!targetUrl) return;
 
-    trackAnalytics("website_click", {
-      eventId,
-      metadata: { destination: "event_website" },
-    });
-    Linking.openURL(bookingUrl).catch((error) => {
+    if (!isDirectoryListing) {
+      trackAnalytics("website_click", {
+        eventId,
+        metadata: { destination: "event_website" },
+      });
+    }
+    Linking.openURL(targetUrl).catch((error) => {
       console.warn("Open booking link issue:", error?.message);
       Alert.alert("Could not open booking link", "Please try again.");
     });
@@ -943,19 +959,19 @@ export default function EventDetailScreen({ route }) {
               </Text>
             ) : null}
 
-            {/* Date + time row */}
+            {/* Schedule row */}
             <View style={styles.metaRow}>
               <View style={styles.metaItem}>
                 <Text style={[styles.metaLabel, { color: theme.textMuted }]}>
-                  Date
+                  {isSpecial ? "Days available" : "Date"}
                 </Text>
                 <Text style={[styles.metaValue, { color: theme.text }]}>
-                  {dateLabel}
+                  {isSpecial ? availableDays : dateLabel}
                 </Text>
               </View>
               <View style={styles.metaItem}>
                 <Text style={[styles.metaLabel, { color: theme.textMuted }]}>
-                  Time
+                  {isSpecial ? "Hours" : "Time"}
                 </Text>
                 <Text style={[styles.metaValue, { color: theme.text }]}>
                   {timeLabel}
@@ -977,24 +993,24 @@ export default function EventDetailScreen({ route }) {
               {priceRange ? (
                 <View style={styles.metaItem}>
                   <Text style={[styles.metaLabel, { color: theme.textMuted }]}>
-                    Price
+                    {isSpecial ? "Offer" : isTour ? "Starting price" : "Price"}
                   </Text>
                   <Text style={[styles.metaValue, { color: theme.text }]}>
                     {priceRange}
                   </Text>
                 </View>
               ) : null}
-              <View style={styles.metaItem}>
+              {!isDirectoryListing ? <View style={styles.metaItem}>
                 <Text style={[styles.metaLabel, { color: theme.textMuted }]}>
                   Booking
                 </Text>
                 <Text style={[styles.metaValue, { color: theme.text }]}>
                   {bookingRequired ? "Required" : "Not required"}
                 </Text>
-              </View>
+              </View> : null}
             </View>
 
-            {!eventIsUpcoming ? (
+            {!isDirectoryListing && !eventIsUpcoming ? (
               <View
                 style={[
                   styles.pastEventBanner,
@@ -1011,6 +1027,7 @@ export default function EventDetailScreen({ route }) {
               </View>
             ) : null}
 
+            {!isDirectoryListing ? (
             <View
               style={[
                 styles.actionPanel,
@@ -1175,9 +1192,11 @@ export default function EventDetailScreen({ route }) {
                       { color: theme.onAccent || theme.textOnAccent },
                     ]}
                   >
-                    {bookingRequired
-                      ? "Book through business"
-                      : "View organizer website for more info"}
+                    {isTour
+                      ? "BOOK THIS EXPERIENCE"
+                      : bookingRequired
+                        ? "Book through business"
+                        : "View organizer website for more info"}
                   </Text>
                 </Pressable>
               ) : null}
@@ -1241,6 +1260,23 @@ export default function EventDetailScreen({ route }) {
                   : "Be the first to mark that you're going"}
               </Text>
             </View>
+            ) : externalListingUrl ? (
+              <View style={[styles.actionPanel, { backgroundColor: theme.background, borderColor: theme.border }]}>
+                <Pressable
+                  style={[styles.primaryActionButton, { backgroundColor: theme.accent, borderColor: theme.accent }]}
+                  onPress={handleOpenBookingUrl}
+                >
+                  <Text style={[styles.primaryActionText, { color: theme.onAccent || theme.textOnAccent }]}>
+                    {isTour ? "BOOK THIS EXPERIENCE" : "View business offer"}
+                  </Text>
+                </Pressable>
+                <Text style={[styles.actionPanelHint, { color: theme.textMuted }]}>
+                  {isTour
+                    ? "Booking and payment happen on the organizer’s external website."
+                    : "Check the business website for current offer details."}
+                </Text>
+              </View>
+            ) : null}
 
             {/* Location + map link */}
             {locationName || address ? (
@@ -1282,7 +1318,7 @@ export default function EventDetailScreen({ route }) {
             {/* Description */}
             <View style={styles.section}>
               <Text style={[styles.sectionHeading, { color: theme.text }]}>
-                About this event
+                {isTour ? "About this experience" : isSpecial ? "About this offer" : "About this event"}
               </Text>
               <Text style={[styles.description, { color: theme.textMuted }]}>
                 {description}
@@ -1299,7 +1335,7 @@ export default function EventDetailScreen({ route }) {
 
             <View style={styles.eventSafetyRow}>
               <Text style={[styles.eventSafetyText, { color: theme.textMuted }]}>
-                Event details look off?
+                {isDirectoryListing ? "Listing details look off?" : "Event details look off?"}
               </Text>
               <Pressable
                 onPress={() =>

@@ -27,6 +27,7 @@ import { getEventDistanceKm } from "../../utils/proximity.js";
 import {
   EVENT_CATEGORY_VALUES,
   COMMUNITY_SUPPORT_CATEGORIES,
+  SPECIALS_LISTING_CATEGORIES,
   getMainCategoryForTag,
   getEventCategoryFilterOptions,
 } from "../../constants/eventCategories.js";
@@ -675,6 +676,7 @@ function buildToursListingConditions() {
 function buildRestaurantSpecialListingConditions() {
   return [
     ...buildCategoryListingConditions([
+      ...SPECIALS_LISTING_CATEGORIES,
       "Restaurant Specials",
       "Brunch",
       "Cocktail Nights",

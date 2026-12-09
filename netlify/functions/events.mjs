@@ -58,7 +58,7 @@ export async function handleEvents(request, { env = process.env, fetcher = fetch
     if (!listing) return response(renderError(404, origin, path), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
     if (path.endsWith("/")) return response(null, 301, { Location: path.slice(0, -1) + url.search });
     const query = new URLSearchParams();
-    for (const key of ["town", "category", "when", "from", "to", "page"]) if (url.searchParams.has(key)) query.set(key, url.searchParams.get(key));
+    for (const key of ["town", "category", "when", "from", "to", "page", "listingType"]) if (url.searchParams.has(key)) query.set(key, url.searchParams.get(key));
     if (listing[1]) query.set("town", TOWNS[listing[1]]);
     try { parsePublicFilters(Object.fromEntries(query)); }
     catch { return response(renderError(400, origin, path), 400, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); }

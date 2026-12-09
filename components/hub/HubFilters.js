@@ -19,9 +19,9 @@ import DateRangeCalendarModal from "../common/DateRangeCalendarModal";
 import GroupedCategoryModal from "../common/GroupedCategoryModal";
 
 function getListingTypeLabel(listingType) {
-  if (listingType === "events") return "Events";
-  if (listingType === "tours") return "Tours & Activities";
-  if (listingType === "restaurant_specials") return "Restaurant Specials";
+  if (listingType === "events") return "All Events";
+  if (listingType === "tours") return "Tours & Experiences";
+  if (listingType === "restaurant_specials") return "Happy Hours & Specials";
   if (listingType === "classes") return "Fitness & Classes";
   return "All Listings";
 }

@@ -3,6 +3,10 @@
 
 import { getNextOccurrenceDateString } from "../utils/eventSchedule.js";
 import { toUserFriendlyError } from "../utils/friendlyErrors.js";
+import {
+  SPECIALS_LISTING_CATEGORIES,
+  TOUR_LISTING_CATEGORIES,
+} from "../constants/eventCategories.js";
 //
 // Endpoints used:
 //   GET    /api/events                     → fetch all events
@@ -187,6 +191,7 @@ function eventHasRestaurantSpecialText(event) {
 }
 
 const TOUR_LISTING_VALUES = [
+  ...TOUR_LISTING_CATEGORIES,
   "Canoe Tours",
   "Distillery Tours",
   "Food Tours",
@@ -220,6 +225,7 @@ function isTourListing(event) {
 function isRestaurantSpecialListing(event) {
   return (
     eventHasAnyTextValue(event, [
+      ...SPECIALS_LISTING_CATEGORIES,
       "Restaurant Specials",
       "Brunch",
       "Cocktail Nights",

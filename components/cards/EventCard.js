@@ -2,7 +2,10 @@
 // A reusable card for displaying a single event on the Hub screen.
 
 import React from "react";
-import { getEventCategory } from "../../utils/eventCategory.js";
+import {
+  getEventListingCategoryLabel,
+  isTourListing,
+} from "../../utils/eventCategory.js";
 import { Alert, Image, Linking, Text, Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
 import TrustBadgeRow from "../common/TrustBadges";
@@ -32,8 +35,9 @@ function EventCard({ event, onPress, onWebsitePress }) {
     event.locationName || event.location || event.address || "Location TBA";
   const isImportedListing = isImportedEventListing(event);
   const importedHostLabel = getImportedEventHostLabel(event);
-  const categoryList = [getEventCategory(event)].filter(Boolean);
+  const categoryList = [getEventListingCategoryLabel(event)].filter(Boolean);
   const categoryLabel = categoryList[0] || "Event";
+  const isTour = isTourListing(event);
   const audience = event.audience || "";
   const shouldShowAudienceBadge =
     audience && audience !== "Everyone welcome";
@@ -226,7 +230,7 @@ function EventCard({ event, onPress, onWebsitePress }) {
                     { color: theme.onAccent || theme.textOnAccent },
                   ]}
                 >
-                  Book Now
+                  {isTour ? "BOOK THIS EXPERIENCE" : "Book Now"}
                 </Text>
               </Pressable>
             ) : null}

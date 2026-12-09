@@ -20,8 +20,8 @@ import logo from "../../assets/logo-app-earth-transparent-alpha.png";
 
 function getListingTypeLabel(listingType) {
   if (listingType === "events") return "Events";
-  if (listingType === "tours") return "Tours & Activities";
-  if (listingType === "restaurant_specials") return "Restaurant Specials";
+  if (listingType === "tours") return "Tours & Experiences";
+  if (listingType === "restaurant_specials") return "Happy Hours & Specials";
   if (listingType === "classes") return "Fitness & Classes";
   return "All Listings";
 }

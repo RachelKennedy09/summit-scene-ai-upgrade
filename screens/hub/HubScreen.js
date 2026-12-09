@@ -51,7 +51,7 @@ import {
 
 // Simple list of towns for the selector modal
 const TOWNS = ["All", "Banff", "Canmore", "Lake Louise"];
-const LISTING_TYPES = ["events", "tours", "restaurant_specials", "classes", "All"];
+const LISTING_TYPES = ["events", "tours", "restaurant_specials", "classes"];
 
 const CATEGORIES = EVENT_CATEGORIES;
 const CATEGORY_GROUPS = getEventCategoryGroups({
@@ -73,6 +73,11 @@ const DASHBOARD_EVENTS_LIMIT = 80;
 const NEAR_ME_RADIUS_KM = 15;
 const DEFAULT_LISTING_TYPE = "events";
 const DEFAULT_DATE_FILTER = "Today";
+const DISCOVERY_LISTING_TYPES = [
+  { value: "events", label: "All Events" },
+  { value: "restaurant_specials", label: "Happy Hours & Specials" },
+  { value: "tours", label: "Tours & Experiences" },
+];
 const EVENT_TIME_ZONE = "America/Edmonton";
 const FEATURED_DISCOVERY_CATEGORIES = [
   "Food & Drink",
@@ -1333,6 +1338,54 @@ export default function HubScreen({ route }) {
             </Text>
           </Pressable>
         </View>
+        <View
+          accessibilityRole="tablist"
+          style={[styles.discoveryTypeTabs, { borderBottomColor: theme.border }]}
+        >
+          {DISCOVERY_LISTING_TYPES.map((item) => {
+            const active = selectedListingType === item.value;
+            return (
+              <Pressable
+                key={item.value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  if (
+                    selectedListingType === item.value &&
+                    selectedCategory === "All" &&
+                    selectedDateFilter === "All Dates" &&
+                    !searchQuery &&
+                    !activeSearch
+                  ) return;
+                  prepareFilterRefresh();
+                  setSelectedListingType(item.value);
+                  setSelectedCategory("All");
+                  setSelectedDateFilter("All Dates");
+                  setSelectedStartDate("");
+                  setSelectedEndDate("");
+                  setIsNearMeEnabled(false);
+                  setNearMeLocation(null);
+                  setNearMeMessage("");
+                  setSearchQuery("");
+                  setActiveSearch("");
+                }}
+                style={[
+                  styles.discoveryTypeTab,
+                  active && { borderBottomColor: theme.accent },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.discoveryTypeTabText,
+                    { color: active ? theme.accent : theme.textMuted },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <HubFilters
           selectedTown={selectedTown}
           selectedListingType={selectedListingType}
@@ -1542,6 +1595,27 @@ export default function HubScreen({ route }) {
 }
 
 const styles = StyleSheet.create({
+  discoveryTypeTabs: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    marginBottom: 12,
+  },
+  discoveryTypeTab: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 46,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 5,
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  discoveryTypeTabText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "800",
+    textAlign: "center",
+  },
   accountAccess: {
     minHeight: 48,
     alignItems: "center",
