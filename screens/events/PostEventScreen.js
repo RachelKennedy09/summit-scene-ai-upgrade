@@ -36,6 +36,7 @@ import EventCard from "../../components/cards/EventCard";
 import {
   EVENT_MAIN_CATEGORIES,
 } from "../../constants/eventCategories";
+import { DISCOVERY_LISTING_TYPE_OPTIONS } from "../../constants/listingTypes.js";
 import { EVENT_AUDIENCE_OPTIONS } from "../../constants/eventAudience";
 import { recordEventCreatedForReviewPrompt } from "../../utils/appReviewPrompt";
 import { isSummitSceneAdmin } from "../../utils/adminAccess";
@@ -104,6 +105,7 @@ export default function PostEventScreen() {
   const [duration, setDuration] = useState("");
   const [priceRange, setPriceRange] = useState("");
   const [town, setTown] = useState("");
+  const [listingType, setListingType] = useState("events");
   const [category, setCategory] = useState("");
   const [audience, setAudience] = useState("Everyone welcome");
 
@@ -429,6 +431,7 @@ export default function PostEventScreen() {
           duration: trimmedDuration || undefined,
           priceRange: trimmedPriceRange || undefined,
           town,
+          listingType,
           category,
           categories: [category],
           categoryTags: [],
@@ -511,6 +514,7 @@ export default function PostEventScreen() {
             setTime("");
             setEndTime("");
             setTown("");
+            setListingType("events");
             setCategory("");
             setAudience("Everyone welcome");
             setDateObj(new Date());
@@ -619,6 +623,7 @@ export default function PostEventScreen() {
     duration: duration.trim(),
     priceRange: priceRange.trim(),
     town: town || "Town",
+    listingType,
     category: category || "",
     categories: category ? [category] : [],
     categoryTags: [],
@@ -820,6 +825,45 @@ export default function PostEventScreen() {
               {category || "Choose a category"}
             </Text>
           </Pressable>
+
+          <Text style={[styles.label, { color: theme.textMuted }]}>
+            Listing type (Required)
+          </Text>
+          <Text style={[styles.helperText, { color: theme.textMuted }]}>
+            Choose where this listing should appear: Events, Happy Hours & Specials, or Tours & Experiences.
+          </Text>
+          <View style={styles.optionRow}>
+            {DISCOVERY_LISTING_TYPE_OPTIONS.map((option) => {
+              const selected = listingType === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setListingType(option.value)}
+                  style={[
+                    styles.optionChip,
+                    {
+                      borderColor: selected ? theme.accent : theme.border,
+                      backgroundColor: selected
+                        ? theme.accentSoft || theme.background
+                        : theme.background,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: selected ? theme.accent : theme.text,
+                      fontSize: 13,
+                      fontWeight: selected ? "800" : "600",
+                    }}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
           <Text style={[styles.label, { color: theme.textMuted }]}>
             Who is this event for?

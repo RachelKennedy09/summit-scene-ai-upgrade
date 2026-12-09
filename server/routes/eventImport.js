@@ -10,6 +10,7 @@ import { runEventImport } from "../services/eventImporter/runEventImport.js";
 import { importJobs } from "../services/eventImporter/importJobs.js";
 import { buildSourceSnapshot } from "../services/eventImporter/sourceSync.js";
 import { STARTER_EVENT_SOURCES } from "../services/eventImporter/starterSources.js";
+import { getEventListingType } from "../../utils/eventCategory.js";
 
 const router = express.Router();
 
@@ -59,6 +60,7 @@ function candidateToEventPayload(candidate, overrides = {}, userId) {
     title: normalizeString(merged.title),
     description: normalizeString(merged.description),
     town: normalizeString(merged.town),
+    listingType: getEventListingType(merged),
     category: normalizeString(merged.category || "Other"),
     categories: Array.isArray(merged.categories) && merged.categories.length
       ? merged.categories
@@ -198,6 +200,7 @@ router.patch("/candidates/:id", authMiddleware, isAdmin, async (req, res) => {
       "title",
       "description",
       "town",
+      "listingType",
       "category",
       "categories",
       "venue",

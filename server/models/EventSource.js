@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { LISTING_TYPE_VALUES } from "../../constants/listingTypes.js";
 
 const EVENT_SOURCE_TOWNS = ["Banff", "Canmore", "Lake Louise"];
 const EVENT_SOURCE_TYPES = ["html", "json-ld", "rss", "custom"];
@@ -25,6 +26,10 @@ const eventSourceSchema = new mongoose.Schema(
       type: String,
       enum: EVENT_SOURCE_TYPES,
       default: "html",
+    },
+    listingType: {
+      type: String,
+      enum: LISTING_TYPE_VALUES,
     },
     enabled: {
       type: Boolean,

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { EVENT_CATEGORY_VALUES } from "../../constants/eventCategories.js";
+import { LISTING_TYPE_VALUES } from "../../constants/listingTypes.js";
 
 const IMPORT_CANDIDATE_STATUSES = [
   "pending",
@@ -74,6 +75,11 @@ const importCandidateSchema = new mongoose.Schema(
       type: String,
       required: [true, "Town is required"],
       enum: IMPORT_CANDIDATE_TOWNS,
+      trim: true,
+    },
+    listingType: {
+      type: String,
+      enum: LISTING_TYPE_VALUES,
       trim: true,
     },
     category: {

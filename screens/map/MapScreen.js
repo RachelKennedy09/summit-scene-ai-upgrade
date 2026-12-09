@@ -48,8 +48,8 @@ import {
 import { getEventDistanceKm } from "../../utils/proximity";
 import {
   EVENT_CATEGORIES,
+  EVENT_MAIN_CATEGORIES,
   getEventCategoryFilterOptions,
-  getEventCategoryGroups,
   SPECIALS_LISTING_CATEGORIES,
 } from "../../constants/eventCategories";
 
@@ -58,11 +58,9 @@ const TOWNS = ["All", "Banff", "Canmore", "Lake Louise"];
 const LISTING_TYPES = ["events", "tours", "restaurant_specials", "classes", "All"];
 
 const CATEGORIES = EVENT_CATEGORIES;
-const CATEGORY_GROUPS = getEventCategoryGroups({
-  includeAll: true,
-  allLabel: "All Categories",
-  includeGroupAll: true,
-});
+const CATEGORY_GROUPS = [
+  { title: "Categories", options: ["All Categories", ...EVENT_MAIN_CATEGORIES] },
+];
 
 // Date filter options (relative ranges)
 const DATE_FILTERS = [
@@ -277,6 +275,7 @@ const TOUR_EVENT_TAG_EXCLUSIONS = [
 ];
 
 function isTourListing(event) {
+  if (event?.listingType) return event.listingType === "tours";
   const categoryOptions = getEventCategoryFilterOptions("Tours & Experiences") || [
     "Tours & Experiences",
   ];
@@ -295,6 +294,7 @@ function isTourListing(event) {
 }
 
 function isRestaurantSpecialListing(event) {
+  if (event?.listingType) return event.listingType === "restaurant_specials";
   return eventHasCategoryValue(event, [
     ...SPECIALS_LISTING_CATEGORIES,
     "Restaurant Specials",
@@ -307,6 +307,7 @@ function isRestaurantSpecialListing(event) {
 }
 
 function isClassListing(event) {
+  if (event?.listingType) return event.listingType === "classes";
   return eventHasCategoryValue(event, [
     "Fitness Classes",
     "Gym Events",
@@ -328,6 +329,9 @@ function isDirectoryListing(event) {
 
 function eventMatchesListingType(event, listingType) {
   if (listingType === "All") return true;
+  if (["events", "tours", "restaurant_specials", "classes"].includes(event?.listingType)) {
+    return event.listingType === listingType;
+  }
   if (listingType === "tours") return isTourListing(event);
   if (listingType === "restaurant_specials") {
     return isRestaurantSpecialListing(event);

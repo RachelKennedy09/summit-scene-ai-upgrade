@@ -3,7 +3,7 @@
 // Let business users update events they've already created
 
 import React, { useEffect, useRef, useState } from "react";
-import { getEventCategory } from "../../utils/eventCategory.js";
+import { getEventCategory, getEventListingType } from "../../utils/eventCategory.js";
 import {
   View,
   Text,
@@ -34,6 +34,7 @@ import PageHeader from "../../components/common/PageHeader";
 import {
   EVENT_MAIN_CATEGORIES,
 } from "../../constants/eventCategories";
+import { DISCOVERY_LISTING_TYPE_OPTIONS } from "../../constants/listingTypes.js";
 import { EVENT_AUDIENCE_OPTIONS } from "../../constants/eventAudience";
 import { isSummitSceneAdmin } from "../../utils/adminAccess";
 import { isImportedEventListing } from "../../utils/importedEventHost";
@@ -151,6 +152,9 @@ export default function EditEventScreen({ route, navigation }) {
     FORM_CATEGORIES.includes(getEventCategory(event))
       ? getEventCategory(event)
       : FORM_CATEGORIES[0]
+  );
+  const [listingType, setListingType] = useState(
+    getEventListingType(event)
   );
   const [audience, setAudience] = useState(
     event.audience && EVENT_AUDIENCE_OPTIONS.includes(event.audience)
@@ -481,6 +485,7 @@ export default function EditEventScreen({ route, navigation }) {
         duration: trimmedDuration || undefined,
         priceRange: trimmedPriceRange || undefined,
         town,
+        listingType,
         category,
         categories: [category],
         categoryTags: [],
@@ -748,6 +753,45 @@ export default function EditEventScreen({ route, navigation }) {
             {category}
           </Text>
         </Pressable>
+
+        <Text style={[styles.label, { color: theme.textMuted }]}>
+          Listing type (Required)
+        </Text>
+        <Text style={[styles.helperText, { color: theme.textMuted }]}>
+          Choose where this listing should appear.
+        </Text>
+        <View style={styles.optionRow}>
+          {DISCOVERY_LISTING_TYPE_OPTIONS.map((option) => {
+            const selected = listingType === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setListingType(option.value)}
+                style={[
+                  styles.optionChip,
+                  {
+                    borderColor: selected ? theme.accent : theme.border,
+                    backgroundColor: selected
+                      ? theme.accentSoft || theme.background
+                      : theme.background,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: selected ? theme.accent : theme.text,
+                    fontSize: 13,
+                    fontWeight: selected ? "800" : "600",
+                  }}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <Text style={[styles.label, { color: theme.textMuted }]}>
           Who is this event for?

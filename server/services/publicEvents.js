@@ -13,7 +13,7 @@ export const PUBLIC_VISIBILITY = { $and: [
   { visibility: { $in: [null, "public"] } },
   { isPublished: { $ne: false } }, { isDeleted: { $ne: true } }, { deletedAt: null },
 ] };
-const PUBLIC_FIELDS = "title description duration town category categories categoryTags date time endTime scheduleType recurrence timeSlots isAllDay locationName location address imageUrl bookingUrl sourceUrl sourceName priceRange createdBy importedBySummitScene updatedAt eventStatus previousStartDate";
+const PUBLIC_FIELDS = "title description duration town listingType category categories categoryTags date time endTime scheduleType recurrence timeSlots isAllDay locationName location address imageUrl bookingUrl sourceUrl sourceName priceRange createdBy importedBySummitScene updatedAt eventStatus previousStartDate";
 const ID = /^[a-f\d]{24}$/i;
 export function publicQuery(listingType = "events") { return { $and: [PUBLIC_VISIBILITY, buildListingTypeCondition(listingType)] }; }
 export function safeUrl(value) {
@@ -44,7 +44,7 @@ export function publicEventDTO(row, listingKind = "event", listingType = "events
       ...(safeUrl(host.profileImageUrl) ? { imageUrl: safeUrl(host.profileImageUrl) } : {}),
     };
   }
-  result.listingType = listingType;
+  result.listingType = row.listingType || listingType;
   if (row._publicNextDate) result.nextOccurrenceDate = row._publicNextDate;
   return result;
 }

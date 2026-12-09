@@ -1,4 +1,4 @@
-import { EVENT_MAIN_CATEGORIES, SPECIALS_LISTING_CATEGORIES, TOUR_LISTING_CATEGORIES } from "../constants/eventCategories.js";
+import { EVENT_MAIN_CATEGORIES } from "../constants/eventCategories.js";
 import { dateLabel, eventTimestamp, localDate, nextOccurrence, addDays } from "../utils/publicEventDates.js";
 import { eventPath } from "../utils/eventLinks.js";
 import { categoryImagePath } from "./eventImages.js";
@@ -68,7 +68,7 @@ export function renderListing(data, url, origin) {
   const sectionName = listingType === "tours" ? "Tours & Experiences" : listingType === "restaurant_specials" ? "Happy Hours & Specials" : "Events";
   const selected = (left, right) => left === right ? " selected" : "";
   const townOptions = Object.entries(TOWNS).map(([, name]) => `<option${selected(name, filters.town)}>${name}</option>`).join("");
-  const categoryChoices = listingType === "tours" ? TOUR_LISTING_CATEGORIES : listingType === "restaurant_specials" ? SPECIALS_LISTING_CATEGORIES : EVENT_MAIN_CATEGORIES;
+  const categoryChoices = EVENT_MAIN_CATEGORIES;
   const categoryOptions = categoryChoices.map((name) => `<option${selected(name, filters.category)} value="${escape(name)}">${escape(name)}</option>`).join("");
   const quickLink = (when, label) => {
     const query = new URLSearchParams(url.search);

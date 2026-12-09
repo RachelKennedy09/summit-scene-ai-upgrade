@@ -214,6 +214,7 @@ const TOUR_EVENT_TAG_EXCLUSIONS = [
 ];
 
 function isTourListing(event) {
+  if (event?.listingType) return event.listingType === "tours";
   if (eventHasAnyTextValue(event, TOUR_LISTING_VALUES)) return true;
 
   return (
@@ -223,6 +224,7 @@ function isTourListing(event) {
 }
 
 function isRestaurantSpecialListing(event) {
+  if (event?.listingType) return event.listingType === "restaurant_specials";
   return (
     eventHasAnyTextValue(event, [
       ...SPECIALS_LISTING_CATEGORIES,
@@ -237,6 +239,7 @@ function isRestaurantSpecialListing(event) {
 }
 
 function isClassListing(event) {
+  if (event?.listingType) return event.listingType === "classes";
   return eventHasAnyTextValue(event, [
     "Fitness Classes",
     "Gym Events",
@@ -250,6 +253,9 @@ function isClassListing(event) {
 
 function eventMatchesListingType(event, listingType) {
   if (!listingType || listingType === "All" || listingType === "all") return true;
+  if (["events", "tours", "restaurant_specials", "classes"].includes(event?.listingType)) {
+    return event.listingType === listingType;
+  }
   if (listingType === "tours") return isTourListing(event);
   if (listingType === "restaurant_specials") return isRestaurantSpecialListing(event);
   if (listingType === "classes") return isClassListing(event);

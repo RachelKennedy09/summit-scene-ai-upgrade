@@ -21,6 +21,11 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { EVENT_MAIN_CATEGORIES } from "../../constants/eventCategories";
 import {
+  DISCOVERY_LISTING_TYPE_OPTIONS,
+  getListingTypeLabel,
+} from "../../constants/listingTypes.js";
+import { getEventListingType } from "../../utils/eventCategory.js";
+import {
   approveHighConfidenceImportCandidates,
   approveImportCandidate,
   cleanupStaleImportCandidates,
@@ -176,6 +181,7 @@ export default function EventImportReviewScreen() {
     setEditForm({
       title: candidate.title || "",
       town: candidate.town || "",
+      listingType: getEventListingType(candidate),
       category: candidate.category || "Other",
       venue: candidate.venue || "",
       address: candidate.address || "",
@@ -201,6 +207,7 @@ export default function EventImportReviewScreen() {
     return {
       title: candidate.title || "Untitled event",
       town: candidate.town || "",
+      listingType: getEventListingType(candidate),
       category: candidate.category || "Other",
       categories: candidate.categories?.length
         ? candidate.categories
@@ -398,6 +405,7 @@ export default function EventImportReviewScreen() {
       url: source?.url || "",
       town: source?.town || "Banff",
       sourceType: source?.sourceType || "html",
+      listingType: source?.listingType || "events",
       enabled: source?.enabled !== false,
       trusted: Boolean(source?.trusted),
       permittedImageUrl: source?.permittedImageUrl || "",
@@ -670,7 +678,7 @@ export default function EventImportReviewScreen() {
                   {source.name}
                 </Text>
                 <Text style={[styles.meta, { color: theme.textMuted }]}>
-                  {[source.town, source.sourceType, source.enabled === false ? "Disabled" : "Enabled"]
+                  [source.town, getListingTypeLabel(source.listingType || "events"), source.sourceType, source.enabled === false ? "Disabled" : "Enabled"]
                     .filter(Boolean)
                     .join(" | ")}
                 </Text>
@@ -865,7 +873,7 @@ export default function EventImportReviewScreen() {
               </Text>
             </View>
             <Text style={[styles.meta, { color: theme.textMuted }]}>
-              {[candidate.category, candidate.sourceName].filter(Boolean).join(" | ")}
+              [getListingTypeLabel(getEventListingType(candidate)), candidate.category, candidate.sourceName].filter(Boolean).join(" | ")}
             </Text>
             {candidate.importNotes ? (
               <Text style={[styles.notes, { color: theme.textMuted }]}>
@@ -1101,6 +1109,47 @@ export default function EventImportReviewScreen() {
               </View>
               <View style={styles.fieldGroup}>
                 <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>
+                  Listing type
+                </Text>
+                <View style={styles.optionRow}>
+                  {DISCOVERY_LISTING_TYPE_OPTIONS.map((option) => {
+                    const selected = editForm.listingType === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() =>
+                          setEditForm((current) => ({
+                            ...current,
+                            listingType: option.value,
+                          }))
+                        }
+                        style={[
+                          styles.optionChip,
+                          {
+                            borderColor: selected ? theme.accent : theme.border,
+                            backgroundColor: selected
+                              ? theme.accentSoft || theme.background
+                              : theme.background,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            { color: selected ? theme.accent : theme.text },
+                          ]}
+                        >
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>
                   Start date
                 </Text>
                 <Pressable
@@ -1305,6 +1354,51 @@ export default function EventImportReviewScreen() {
                           ]}
                         >
                           {town}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>
+                  Default listing type
+                </Text>
+                <Text style={[styles.notes, { color: theme.textMuted }]}>
+                  Imported listings from this source will start with this type. You can change individual listings before approval.
+                </Text>
+                <View style={styles.optionRow}>
+                  {DISCOVERY_LISTING_TYPE_OPTIONS.map((option) => {
+                    const selected =
+                      (sourceForm.listingType || "events") === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() =>
+                          setSourceForm((current) => ({
+                            ...current,
+                            listingType: option.value,
+                          }))
+                        }
+                        style={[
+                          styles.optionChip,
+                          {
+                            borderColor: selected ? theme.accent : theme.border,
+                            backgroundColor: selected
+                              ? theme.accentSoft || theme.background
+                              : theme.background,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            { color: selected ? theme.accent : theme.text },
+                          ]}
+                        >
+                          {option.label}
                         </Text>
                       </Pressable>
                     );

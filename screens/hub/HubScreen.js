@@ -46,7 +46,6 @@ import {
   CATEGORY_ACCENTS,
   EVENT_CATEGORIES,
   EVENT_MAIN_CATEGORIES,
-  getEventCategoryGroups,
 } from "../../constants/eventCategories";
 
 // Simple list of towns for the selector modal
@@ -54,11 +53,9 @@ const TOWNS = ["All", "Banff", "Canmore", "Lake Louise"];
 const LISTING_TYPES = ["events", "tours", "restaurant_specials", "classes"];
 
 const CATEGORIES = EVENT_CATEGORIES;
-const CATEGORY_GROUPS = getEventCategoryGroups({
-  includeAll: true,
-  allLabel: "All Categories",
-  includeGroupAll: true,
-});
+const CATEGORY_GROUPS = [
+  { title: "Categories", options: ["All Categories", ...EVENT_MAIN_CATEGORIES] },
+];
 
 // Date filter options (relative ranges)
 const DATE_FILTERS = [
@@ -1271,16 +1268,37 @@ export default function HubScreen({ route }) {
           </View>
         ) : null}
 
-        <Pressable
-          onPress={() =>
-            showEventBrowser({ dateFilter: "All Dates", listingType: "events" })
-          }
-          style={[styles.browseAllButton, { backgroundColor: theme.accent }]}
-        >
-          <Text style={[styles.browseAllButtonText, { color: theme.textOnAccent }]}>
-            Browse all events
-          </Text>
-        </Pressable>
+        <View style={styles.homeDiscoveryRow}>
+          {DISCOVERY_LISTING_TYPES.map((item) => (
+            <Pressable
+              key={`home-${item.value}`}
+              accessibilityRole="button"
+              onPress={() =>
+                showEventBrowser({
+                  dateFilter: "All Dates",
+                  listingType: item.value,
+                })
+              }
+              style={({ pressed }) => [
+                styles.homeDiscoveryButton,
+                {
+                  backgroundColor: theme.accent,
+                  borderColor: theme.accent,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.homeDiscoveryButtonText,
+                  { color: theme.textOnAccent },
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
     );
   }, [
@@ -1659,6 +1677,28 @@ const styles = StyleSheet.create({
   dashboardHero: {
     marginBottom: 14,
   },
+  homeDiscoveryRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 28,
+  },
+  homeDiscoveryButton: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 54,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+  },
+  homeDiscoveryButtonText: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: "900",
+    textAlign: "center",
+  },
   dashboardGreeting: {
     fontSize: 28,
     lineHeight: 34,
@@ -1838,17 +1878,6 @@ const styles = StyleSheet.create({
   communityPreviewMeta: {
     fontSize: 12,
     lineHeight: 17,
-  },
-  browseAllButton: {
-    minHeight: 46,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 28,
-  },
-  browseAllButtonText: {
-    fontSize: 14,
-    fontWeight: "900",
   },
   browseHeader: {
     paddingTop: 6,

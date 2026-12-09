@@ -65,6 +65,9 @@ export async function importExtractedEvent(extracted, source, options = {}) {
     ...deterministicCandidate,
     ...(aiCandidate || {}),
   };
+  // Source settings are authoritative; the AI normalizer must not change the
+  // destination tab assigned by the administrator.
+  candidate.listingType = source?.listingType || deterministicCandidate.listingType;
   candidate.description = deterministicCandidate.description;
   candidate.imageUrl = deterministicCandidate.imageUrl;
   candidate.rawExtractedData = deterministicCandidate.rawExtractedData;
@@ -149,8 +152,13 @@ export async function importExtractedEvent(extracted, source, options = {}) {
       await existingCandidate.save();
 
       if (existingCandidate.approvedEvent) {
+        const listingTypeBaselineUpdate =
+          !sourceChanged && !existingCandidate.needsReview
+            ? { listingType: existingCandidate.listingType }
+            : {};
         await Event.findByIdAndUpdate(existingCandidate.approvedEvent, {
           $set: {
+            ...listingTypeBaselineUpdate,
             sourceSnapshot: existingCandidate.sourceSnapshot,
             sourceChangeDiff: existingCandidate.sourceChangeDiff,
             sourceLastChangedAt: existingCandidate.sourceLastChangedAt,

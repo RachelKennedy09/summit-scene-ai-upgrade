@@ -10,6 +10,7 @@
 //  - Includes optional fields: time, endTime, venue/address, imageUrl, coordinates
 
 import mongoose from "mongoose";
+import { LISTING_TYPE_VALUES } from "../../constants/listingTypes.js";
 import {
   EVENT_CATEGORY_TAGS,
   EVENT_CATEGORY_VALUES,
@@ -117,6 +118,14 @@ const eventSchema = new mongoose.Schema(
       required: [true, "Town is required"],
       trim: true,
       enum: ["Banff", "Canmore", "Lake Louise"],
+    },
+
+    // Explicit directory type. Missing values remain available for legacy
+    // records that are classified by the existing category/text fallback.
+    listingType: {
+      type: String,
+      enum: LISTING_TYPE_VALUES,
+      trim: true,
     },
 
     // Primary event category used for legacy clients and compact display.

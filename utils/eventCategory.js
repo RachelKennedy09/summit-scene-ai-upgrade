@@ -10,6 +10,7 @@ export function getEventCategory(event) {
 }
 
 export function isTourListing(event) {
+  if (event?.listingType) return event.listingType === "tours";
   const values = [
     event?.category,
     ...(Array.isArray(event?.categories) ? event.categories : []),
@@ -31,6 +32,7 @@ export function isTourListing(event) {
 }
 
 export function isSpecialListing(event) {
+  if (event?.listingType) return event.listingType === "restaurant_specials";
   const values = [
     event?.category,
     ...(Array.isArray(event?.categories) ? event.categories : []),
@@ -41,6 +43,15 @@ export function isSpecialListing(event) {
   return /\b(happy\s*hour|daily\s+specials?|drink\s+specials?|food\s+specials?)\b/i.test(
     [event?.title, event?.description, event?.locationName, event?.location].filter(Boolean).join(" ")
   );
+}
+
+export function getEventListingType(event) {
+  if (["events", "restaurant_specials", "tours", "classes"].includes(event?.listingType)) {
+    return event.listingType;
+  }
+  if (isTourListing(event)) return "tours";
+  if (isSpecialListing(event)) return "restaurant_specials";
+  return "events";
 }
 
 export function getEventListingCategoryLabel(event) {

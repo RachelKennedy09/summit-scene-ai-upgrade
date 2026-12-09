@@ -15,6 +15,7 @@
 //  - DELETE /api/events/:id
 
 import Event from "../models/Event.js";
+import { LISTING_TYPE_VALUES } from "../../constants/listingTypes.js";
 import EventPreference from "../models/EventPreference.js";
 import User from "../models/User.js";
 import { geocodeEventAddress } from "../services/geocoding.js";
@@ -69,6 +70,7 @@ const COMPACT_EVENT_LIST_FIELDS = [
   "recurrence",
   "timeSlots",
   "town",
+  "listingType",
   "category",
   "categories",
   "categoryTags",
@@ -139,6 +141,11 @@ function normalizeOptionalString(value) {
 function normalizeRequiredString(value) {
   if (typeof value !== "string") return "";
   return value.trim();
+}
+
+function normalizeListingType(value, fallback = "events") {
+  const normalized = normalizeRequiredString(value || fallback);
+  return LISTING_TYPE_VALUES.includes(normalized) ? normalized : "";
 }
 
 function normalizeEventCategories({ category, categories } = {}) {
@@ -646,7 +653,7 @@ function buildCategoryExclusionConditions(values) {
   ];
 }
 
-function buildToursListingConditions() {
+function buildLegacyToursListingConditions() {
   const categoryOptions =
     getEventCategoryFilterOptions("Tours & Experiences") || [
       "Tours & Experiences",
@@ -673,7 +680,7 @@ function buildToursListingConditions() {
   ];
 }
 
-function buildRestaurantSpecialListingConditions() {
+function buildLegacyRestaurantSpecialListingConditions() {
   return [
     ...buildCategoryListingConditions([
       ...SPECIALS_LISTING_CATEGORIES,
@@ -688,7 +695,7 @@ function buildRestaurantSpecialListingConditions() {
   ];
 }
 
-function buildClassListingConditions() {
+function buildLegacyClassListingConditions() {
   return buildCategoryListingConditions([
     "Fitness Classes",
     "Gym Events",
@@ -702,20 +709,68 @@ function buildClassListingConditions() {
 
 function buildDirectoryListingConditions() {
   return [
-    ...buildToursListingConditions(),
-    ...buildRestaurantSpecialListingConditions(),
-    ...buildClassListingConditions(),
+    { listingType: { $in: ["tours", "restaurant_specials", "classes"] } },
+    ...buildLegacyToursListingConditions(),
+    ...buildLegacyRestaurantSpecialListingConditions(),
+    ...buildLegacyClassListingConditions(),
   ];
+}
+
+const LEGACY_UNTYPED_LISTING_CONDITION = {
+  $or: [
+    { listingType: { $exists: false } },
+    { listingType: null },
+    { listingType: "" },
+  ],
+};
+
+function buildTypedOrLegacyListingCondition(listingType, legacyConditions) {
+  return {
+    $or: [
+      { listingType },
+      {
+        $and: [
+          LEGACY_UNTYPED_LISTING_CONDITION,
+          { $or: legacyConditions },
+        ],
+      },
+    ],
+  };
 }
 
 export function buildListingTypeCondition(listingType) {
   if (!listingType || listingType === "All") return null;
-  if (listingType === "tours") return { $or: buildToursListingConditions() };
-  if (listingType === "restaurant_specials") {
-    return { $or: buildRestaurantSpecialListingConditions() };
+  if (listingType === "tours") {
+    return buildTypedOrLegacyListingCondition(
+      "tours",
+      buildLegacyToursListingConditions()
+    );
   }
-  if (listingType === "classes") return { $or: buildClassListingConditions() };
-  if (listingType === "events") return { $nor: buildDirectoryListingConditions() };
+  if (listingType === "restaurant_specials") {
+    return buildTypedOrLegacyListingCondition(
+      "restaurant_specials",
+      buildLegacyRestaurantSpecialListingConditions()
+    );
+  }
+  if (listingType === "classes") {
+    return buildTypedOrLegacyListingCondition(
+      "classes",
+      buildLegacyClassListingConditions()
+    );
+  }
+  if (listingType === "events") {
+    return {
+      $or: [
+        { listingType: "events" },
+        {
+          $and: [
+            LEGACY_UNTYPED_LISTING_CONDITION,
+            { $nor: buildDirectoryListingConditions() },
+          ],
+        },
+      ],
+    };
+  }
   return null;
 }
 
@@ -1034,6 +1089,7 @@ export async function createEvent(req, res) {
       duration,
       priceRange,
       town,
+      listingType,
       category,
       categories,
       audience,
@@ -1059,6 +1115,10 @@ export async function createEvent(req, res) {
     const normalizedTitle = normalizeRequiredString(title);
     const normalizedTown = normalizeRequiredString(town);
     const normalizedDate = normalizeRequiredString(date);
+    const normalizedListingType = normalizeListingType(listingType);
+    if (!normalizedListingType) {
+      return res.status(400).json({ message: "Please choose a valid listing type." });
+    }
     let normalizedCategories;
     try {
       normalizedCategories = normalizeEventCategories({ category, categories });
@@ -1183,6 +1243,7 @@ export async function createEvent(req, res) {
       duration: normalizeOptionalString(duration),
       priceRange: normalizeOptionalString(priceRange),
       town: normalizedTown,
+      listingType: normalizedListingType,
       category: normalizedCategories[0],
       categories: normalizedCategories,
       categoryTags: [],
@@ -1367,6 +1428,7 @@ export async function updateEvent(req, res) {
       duration,
       priceRange,
       town,
+      listingType,
       category,
       categories,
       audience,
@@ -1411,6 +1473,13 @@ export async function updateEvent(req, res) {
         return res.status(400).json({ message: "Town is required." });
       }
       event.town = normalizedTown;
+    }
+    if (listingType !== undefined) {
+      const normalizedListingType = normalizeListingType(listingType);
+      if (!normalizedListingType) {
+        return res.status(400).json({ message: "Please choose a valid listing type." });
+      }
+      event.listingType = normalizedListingType;
     }
     if (category !== undefined || categories !== undefined) {
       let normalizedCategories;

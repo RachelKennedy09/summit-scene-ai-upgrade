@@ -2,6 +2,7 @@ import {
   EVENT_CATEGORY_VALUES,
   getMainCategoryForTag,
 } from "../../../constants/eventCategories.js";
+import { getEventListingType } from "../../../utils/eventCategory.js";
 import { TOWNS } from "./config.js";
 import {
   isValidFutureDateString,
@@ -310,6 +311,11 @@ export function normalizeExtractedEvent(extracted, source, options = {}) {
       category,
     }),
     town,
+    listingType: source?.listingType || getEventListingType({
+      category,
+      title,
+      description: extracted?.description,
+    }),
     category,
     categories: [category],
     venue,

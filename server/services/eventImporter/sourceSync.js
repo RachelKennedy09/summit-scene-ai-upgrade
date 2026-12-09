@@ -9,6 +9,7 @@ const TRACKED_CHANGE_FIELDS = [
   "title",
   "description",
   "town",
+  "listingType",
   "category",
   "categories",
   "venue",
@@ -288,7 +289,16 @@ export async function recordSeenSourceCandidate(candidate, source, { checkedAt =
     }
   }
   sourceKey = buildSourceKey(candidate, source);
-  const diff = existingCandidate ? diffSourceSnapshots(buildSourceSnapshot(previousSnapshot), nextSnapshot) : {};
+  const previousComparableSnapshot = buildSourceSnapshot(previousSnapshot);
+  // Introducing listingType must not flag every previously tracked import as
+  // changed on the first run. Treat its first saved value as the new baseline;
+  // later source-type changes will still be detected normally.
+  if (existingCandidate && previousSnapshot.listingType === undefined) {
+    previousComparableSnapshot.listingType = nextSnapshot.listingType;
+  }
+  const diff = existingCandidate
+    ? diffSourceSnapshots(previousComparableSnapshot, nextSnapshot)
+    : {};
   const hasDiff = Object.keys(diff).length > 0;
   if (existingCandidate?.status === "approved" && !hasDiff) {
     // Keep accepted/manual corrections separate from the source baseline.
