@@ -40,7 +40,7 @@ export default {
   expo: {
     name: appName,
     slug: "summit-scene",
-    version: "1.0.12",
+    version: "1.0.13",
     scheme: isDevelopmentVariant ? "summitscene-dev" : "summitscene",
     icon: "./assets/app-icon-ios-padded.png",
     userInterfaceStyle: "light",
