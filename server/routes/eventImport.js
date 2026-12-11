@@ -154,7 +154,7 @@ function keepPublishedManualEdits(payload, event, sourceSnapshot = {}, sourceCha
   let preservedAddress = false;
   for (const [sourceField, eventField] of fieldMap) {
     const liveValue = event[eventField];
-    const baseline = !hasAcceptedSnapshot && Object.prototype.hasOwnProperty.call(sourceChangeDiff, sourceField)
+    let baseline = !hasAcceptedSnapshot && Object.prototype.hasOwnProperty.call(sourceChangeDiff, sourceField)
       ? sourceChangeDiff[sourceField]?.previous
       : sourceSnapshot[sourceField];
     if (sourceField === "ticketUrl" && !baseline) baseline = sourceSnapshot.sourceUrl;
