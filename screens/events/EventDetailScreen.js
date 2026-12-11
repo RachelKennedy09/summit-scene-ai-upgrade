@@ -57,7 +57,7 @@ import {
   getDetailScheduleLabels,
   isEventUpcoming,
 } from "../../utils/eventSchedule";
-import { getEventImageSource, getEventImageUrl } from "../../utils/eventImages";
+import { getEventImageSource, getEventImageUrl, getEventPhotoAttribution } from "../../utils/eventImages";
 import {
   getImportedEventHostLabel,
   isImportedEventListing,
@@ -297,6 +297,7 @@ export default function EventDetailScreen({ route }) {
   const title = event?.title || "Untitled event";
   const eventImageUrl = getEventImageUrl(event);
   const eventImageSource = getEventImageSource(event);
+  const eventPhotoAttribution = getEventPhotoAttribution(event);
   const eventCategories = [getEventCategory(event)].filter(Boolean);
   const category = eventCategories[0] || "Event";
   const isTour = isTourListing(event);
@@ -896,8 +897,8 @@ export default function EventDetailScreen({ route }) {
           {eventImageSource && !heroImageFailed ? (
             <View style={styles.heroImageWrap}>
               <Image source={eventImageSource} style={styles.heroImage} onError={() => setHeroImageFailed(true)} />
-              {isImportedListing && event?.imageUrl && event?.sourceName ? (
-                <View style={styles.heroPhotoCredit}><Text style={styles.heroPhotoCreditText}>Photo: {event.sourceName}</Text></View>
+              {eventPhotoAttribution ? (
+                <View style={styles.heroPhotoCredit}><Text style={styles.heroPhotoCreditText}>{eventPhotoAttribution}</Text></View>
               ) : null}
             </View>
           ) : (

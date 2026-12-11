@@ -983,7 +983,10 @@ export async function getAllEvents(req, res) {
     const eventQuery = Event.find(baseQuery).sort({ date: 1, createdAt: -1 });
 
     if (useCompactResponse) {
-      eventQuery.select(COMPACT_EVENT_LIST_FIELDS).lean({ virtuals: true });
+      eventQuery
+        .select(COMPACT_EVENT_LIST_FIELDS)
+        .populate("createdBy", "name")
+        .lean({ virtuals: true });
     } else {
       eventQuery.populate(
         "createdBy",

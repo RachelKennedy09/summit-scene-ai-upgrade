@@ -15,7 +15,7 @@ import {
   getImportedEventHostLabel,
   isImportedEventListing,
 } from "../../utils/importedEventHost";
-import { getEventImageSource } from "../../utils/eventImages";
+import { getEventImageSource, getEventPhotoAttribution } from "../../utils/eventImages";
 
 function normalizeExternalUrl(value) {
   const trimmed = String(value || "").trim();
@@ -52,6 +52,7 @@ function EventCard({ event, onPress, onWebsitePress }) {
   const duration = event.duration || "";
   const priceRange = event.priceRange || "";
   const eventImageSource = getEventImageSource(event);
+  const photoAttribution = getEventPhotoAttribution(event);
 
   function handleBookNow(pressEvent) {
     pressEvent?.stopPropagation?.();
@@ -84,8 +85,8 @@ function EventCard({ event, onPress, onWebsitePress }) {
         {eventImageSource ? (
           <View style={styles.cardImageWrap}>
             <Image source={eventImageSource} style={styles.cardImage} resizeMode="cover" />
-            {isImportedListing && event.imageUrl && event.sourceName ? (
-              <View style={styles.photoCredit}><Text style={styles.photoCreditText}>Photo: {event.sourceName}</Text></View>
+            {photoAttribution ? (
+              <View style={styles.photoCredit}><Text style={styles.photoCreditText}>{photoAttribution}</Text></View>
             ) : null}
           </View>
         ) : null}

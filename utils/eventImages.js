@@ -79,3 +79,19 @@ export function getEventImageSource(event) {
 
   return CATEGORY_IMAGE_SOURCES[getEventCategory(event)] || DEFAULT_EVENT_IMAGE_SOURCE;
 }
+
+export function getEventPhotoAttribution(event) {
+  if (!event) return "";
+  const explicitImage = String(event.imageUrl || "").trim();
+  const isUploadedPhoto = Boolean(event.hasUploadedImage) || explicitImage.startsWith("data:image/");
+  const isWebsitePhoto = isImportedEventListing(event) && Boolean(explicitImage);
+  const host = event.createdBy && typeof event.createdBy === "object" ? event.createdBy : null;
+  const hostPhoto = String(host?.profileImageUrl || firstConnectedProfileImage(host) || "").trim();
+  const hasRealPhoto = isUploadedPhoto || isWebsitePhoto || Boolean(hostPhoto);
+  if (!hasRealPhoto) return "";
+
+  const organizerName = isImportedEventListing(event)
+    ? String(event.sourceName || "").trim()
+    : String(host?.name || "").trim();
+  return organizerName ? `Organizer: ${organizerName}` : "Organizer photo";
+}

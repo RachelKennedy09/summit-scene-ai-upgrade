@@ -41,7 +41,7 @@ import {
   formatDateShort,
   getNextOccurrenceDateString,
 } from "../../utils/eventSchedule";
-import { getEventImageSource } from "../../utils/eventImages";
+import { getEventImageSource, getEventPhotoAttribution } from "../../utils/eventImages";
 import {
   CATEGORY_ACCENTS,
   EVENT_CATEGORIES,
@@ -978,6 +978,7 @@ export default function HubScreen({ route }) {
           ? formatDateShort(nextDate)
           : "";
       const eventImageSource = getEventImageSource(event);
+      const photoAttribution = getEventPhotoAttribution(event);
 
       return (
         <Pressable
@@ -989,14 +990,21 @@ export default function HubScreen({ route }) {
           ]}
         >
           {eventImageSource ? (
-            <Image
-              source={eventImageSource}
-              style={[
-                styles.dashboardEventImage,
-                compact && styles.compactEventImage,
-              ]}
-              resizeMode="cover"
-            />
+            <View style={styles.dashboardEventImageWrap}>
+              <Image
+                source={eventImageSource}
+                style={[
+                  styles.dashboardEventImage,
+                  compact && styles.compactEventImage,
+                ]}
+                resizeMode="cover"
+              />
+              {photoAttribution ? (
+                <View style={styles.dashboardPhotoCredit}>
+                  <Text style={styles.dashboardPhotoCreditText}>{photoAttribution}</Text>
+                </View>
+              ) : null}
+            </View>
           ) : null}
           <View style={styles.dashboardEventBody}>
             <Text
@@ -1782,6 +1790,9 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 112,
   },
+  dashboardEventImageWrap: { position: "relative" },
+  dashboardPhotoCredit: { position: "absolute", right: 7, bottom: 7, backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 5, paddingHorizontal: 7, paddingVertical: 4, maxWidth: "90%" },
+  dashboardPhotoCreditText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   compactEventImage: {
     height: 96,
   },
