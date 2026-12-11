@@ -7,6 +7,9 @@
     "development": {
       "developmentClient": true,
       "environment": "development",
+      "env": {
+        "APP_VARIANT": "development"
+      },
       "distribution": "internal"
     },
     "preview": {

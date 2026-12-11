@@ -4,6 +4,9 @@ const googleServicesFile =
 const googleIosUrlScheme =
   process.env.GOOGLE_IOS_URL_SCHEME ||
   process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
+const isDevelopmentVariant = process.env.APP_VARIANT === "development";
+const appName = isDevelopmentVariant ? "Summit Scene Dev" : "Summit Scene";
+const bundleSuffix = isDevelopmentVariant ? ".dev" : "";
 
 const plugins = [
   "expo-status-bar",
@@ -35,10 +38,10 @@ const plugins = [
 
 export default {
   expo: {
-    name: "Summit Scene",
+    name: appName,
     slug: "summit-scene",
     version: "1.0.12",
-    scheme: "summitscene",
+    scheme: isDevelopmentVariant ? "summitscene-dev" : "summitscene",
     icon: "./assets/app-icon-ios-padded.png",
     userInterfaceStyle: "light",
     newArchEnabled: true,
@@ -49,7 +52,7 @@ export default {
     },
     plugins,
     ios: {
-      bundleIdentifier: "com.rachellauren.summitscene",
+      bundleIdentifier: `com.rachellauren.summitscene${bundleSuffix}`,
       associatedDomains: ["applinks:summitscene.ca"],
       buildNumber: "2",
       icon: "./assets/app-icon-ios-padded.png",
@@ -93,7 +96,7 @@ export default {
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
       ],
-      package: "com.rachellauren.summitscene",
+      package: `com.rachellauren.summitscene${bundleSuffix}`,
       intentFilters: [{
         action: "VIEW", autoVerify: true,
         data: [{ scheme: "https", host: "summitscene.ca", pathPrefix: "/events" }],

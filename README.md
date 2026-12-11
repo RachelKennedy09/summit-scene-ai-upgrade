@@ -85,6 +85,18 @@ npm install
 cd ..
 ```
 
+## Install an iPhone Development Build Alongside the Store App
+
+The EAS `development` profile uses a separate app identity: **Summit Scene Dev** with iOS bundle ID `com.rachellauren.summitscene.dev`. The App Store build keeps `com.rachellauren.summitscene`, so installing the dev build does not replace it. Build an iOS development client with:
+
+```bash
+npx eas-cli build --platform ios --profile development
+```
+
+Install the resulting build from the EAS link, then start Metro with `npx expo start --dev-client` to load your local app code. A new native development build is needed when native dependencies or app configuration change. The dev variant has its own app data and uses `summitscene-dev://` for custom-scheme links.
+
+Provider sign-in may need separate provider configuration: register `com.rachellauren.summitscene.dev` as an iOS OAuth client for Google, and enable Sign in with Apple on the matching development App ID/provisioning profile. The production IDs and App Store installation remain unchanged. Android development builds also get a `.dev` package ID and need a matching Firebase app/configuration if you build Android.
+
 ## Run The Backend Locally
 
 ```bash
