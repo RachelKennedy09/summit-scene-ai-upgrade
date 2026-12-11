@@ -894,11 +894,12 @@ export default function EventDetailScreen({ route }) {
         >
           {/* Hero image (optional)*/}
           {eventImageSource && !heroImageFailed ? (
-            <Image
-              source={eventImageSource}
-              style={styles.heroImage}
-              onError={() => setHeroImageFailed(true)}
-            />
+            <View style={styles.heroImageWrap}>
+              <Image source={eventImageSource} style={styles.heroImage} onError={() => setHeroImageFailed(true)} />
+              {isImportedListing && event?.imageUrl && event?.sourceName ? (
+                <View style={styles.heroPhotoCredit}><Text style={styles.heroPhotoCreditText}>Photo: {event.sourceName}</Text></View>
+              ) : null}
+            </View>
           ) : (
             <View
               style={[
@@ -1519,6 +1520,9 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 220,
   },
+  heroImageWrap: { position: "relative" },
+  heroPhotoCredit: { position: "absolute", right: 10, bottom: 10, backgroundColor: "rgba(0,0,0,0.65)", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5, maxWidth: "85%" },
+  heroPhotoCreditText: { color: "#fff", fontSize: 11, fontWeight: "600" },
   heroFallback: {
     width: "100%",
     height: 220,

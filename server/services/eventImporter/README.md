@@ -51,6 +51,15 @@ The review checklist supports selecting individual unpublished events or all loa
 
 ## Extraction and review
 
+Event-page photos are opt-in per source. Set `allowEventImages: true` only when
+the photographer or rights holder has authorized republication, or the image
+license clearly allows it. The importer then reads the event's structured image
+or page social-preview image and displays `Photo: <source name>` over the image.
+The default is off; source attribution alone does not grant image-use rights.
+Keep any license or permission details in `imagePermissionNote`. Sources without
+permission continue to import event facts and link to the original page without
+reusing its photo. A source's existing `permittedImageUrl` remains supported.
+
 The admin review screen separates new items, items needing review, past imports,
 and possible duplicates. Duplicate cleanup marks candidates instead of deleting
 them. Past pending listings can be archived to the `expired` state; this keeps

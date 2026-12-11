@@ -44,6 +44,12 @@ const eventSourceSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // Only enable after the image owner has authorized reuse or the source
+    // clearly licenses its event images for republication.
+    allowEventImages: {
+      type: Boolean,
+      default: false,
+    },
     imagePermissionNote: {
       type: String,
       trim: true,

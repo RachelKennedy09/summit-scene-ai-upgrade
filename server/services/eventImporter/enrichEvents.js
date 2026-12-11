@@ -33,6 +33,7 @@ export async function enrichExtractedEvents(events, source, options = {}) {
   const result = [];
   for (const event of events) {
     if (event.venue && parseEventTime(event.startTime || event.startDate || event.dateText) &&
+        (!source?.allowEventImages || event.imageUrl) &&
         !/^(Banff|Canmore|Lake Louise|Canmore Kananaskis|SkiBig3|Rocky Mountain Live)$/i.test(event.venue)) {
       result.push(event);
       continue;
@@ -49,6 +50,19 @@ export async function enrichExtractedEvents(events, source, options = {}) {
         const { html } = await fetchPage({ ...source, url }, options);
         const $ = cheerio.load(html || "");
         const structured = readStructuredEvents($, url);
+        let pageImageUrl = "";
+        if (source?.allowEventImages) {
+          const metaImage = $("meta[property='og:image']").attr("content") || $("meta[name='twitter:image']").attr("content");
+          if (metaImage) {
+            try {
+              const absoluteImage = new URL(metaImage, url);
+              if (["http:", "https:"].includes(absoluteImage.protocol)) {
+                pageImageUrl = absoluteImage.href;
+                for (const item of structured) item.imageUrl ||= absoluteImage.href;
+              }
+            } catch { /* Ignore malformed image metadata. */ }
+          }
+        }
         // Explicit microdata is useful on event pages without JSON-LD. Avoid
         // guessing venue names or times from navigation and footer content.
         if (!structured.length) {
@@ -59,6 +73,7 @@ export async function enrichExtractedEvents(events, source, options = {}) {
             venue: text('[itemprop="location"] [itemprop="name"], .tribe-events-venue-details, [itemprop="location"]'),
             address: text('[itemprop="address"]'),
             startTime: text('[itemprop="startTime"]'),
+            imageUrl: pageImageUrl || undefined,
           });
         }
         cache.set(url, structured);

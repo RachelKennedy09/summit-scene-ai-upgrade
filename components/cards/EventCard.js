@@ -82,11 +82,12 @@ function EventCard({ event, onPress, onWebsitePress }) {
         ]}
       >
         {eventImageSource ? (
-          <Image
-            source={eventImageSource}
-            style={styles.cardImage}
-            resizeMode="cover"
-          />
+          <View style={styles.cardImageWrap}>
+            <Image source={eventImageSource} style={styles.cardImage} resizeMode="cover" />
+            {isImportedListing && event.imageUrl && event.sourceName ? (
+              <View style={styles.photoCredit}><Text style={styles.photoCreditText}>Photo: {event.sourceName}</Text></View>
+            ) : null}
+          </View>
         ) : null}
 
         <View style={styles.topRow}>
@@ -270,6 +271,9 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 150,
   },
+  cardImageWrap: { position: "relative" },
+  photoCredit: { position: "absolute", right: 7, bottom: 7, backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 5, paddingHorizontal: 7, paddingVertical: 4, maxWidth: "85%" },
+  photoCreditText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   topRow: {
     flexDirection: "row",
     alignItems: "flex-start",

@@ -28,6 +28,8 @@ export function readStructuredEvents($, sourceUrl) {
     const address = resolve(location.address);
     const offer = resolve(item.offers);
     const price = offer.price ?? offer.lowPrice;
+    const imageValue = Array.isArray(item.image) ? item.image[0] : item.image;
+    const imageUrl = link(typeof imageValue === "string" ? imageValue : imageValue?.url, sourceUrl);
     return {
       title: clean(item.name), description: clean(item.description),
       dateText: [item.startDate, item.endDate].filter(Boolean).join(" - "),
@@ -39,6 +41,7 @@ export function readStructuredEvents($, sourceUrl) {
       price: price === 0 || price === "0" ? "Free" : clean(price),
       ticketUrl: link(offer.url || item.url || "", sourceUrl),
       sourceUrl: link(item.url || "", sourceUrl) || sourceUrl,
+      imageUrl: imageUrl || undefined,
       extractionMethod: "json-ld",
     };
   }).filter((event) => event.title);

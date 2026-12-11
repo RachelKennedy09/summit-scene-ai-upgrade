@@ -333,7 +333,7 @@ export function normalizeExtractedEvent(extracted, source, options = {}) {
     sourceUrl: cleanText(extracted?.sourceUrl || source?.url),
     sourceName,
     source: source?._id,
-    imageUrl: cleanText(source?.permittedImageUrl) || undefined,
+    imageUrl: cleanText(source?.permittedImageUrl || (source?.allowEventImages ? extracted?.imageUrl : "")) || undefined,
     rawExtractedData: buildFactualRawExtractedData(extracted, source),
   };
 
