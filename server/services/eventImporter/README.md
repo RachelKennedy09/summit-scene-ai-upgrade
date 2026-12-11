@@ -49,6 +49,15 @@ Use the existing duplicate cleanup action for old pending records. It marks dupl
 
 The review checklist supports selecting individual unpublished events or all loaded events (up to 100), then rejecting them in one batch. It retains rejection history, excludes published events, and reports selections that changed or disappeared before the request completed. Failed requests keep the client selection available for retry.
 
+Recurring series use a date-independent source identity, matched by source URL,
+title, town, venue, and start time. A changed next-occurrence date therefore
+updates the existing importer candidate instead of creating another series.
+The duplicate matcher also recognizes the same recurring source series even when
+its recurrence window changes. The importer never deletes already-published
+events automatically; use the duplicate review to clean up older copies safely.
+If Apply Update fails, the API returns validation/conflict details and the app
+refreshes the review list before offering a retry.
+
 ## Extraction and review
 
 Event-page photos are opt-in per source. Set `allowEventImages: true` only when

@@ -176,9 +176,14 @@ export default function EventImportReviewScreen() {
         current.filter((item) => getCandidateId(item) !== candidateId)
       );
     } catch (approveError) {
+      if (isApprovedReview) {
+        await loadImportData();
+      }
       Alert.alert(
         isApprovedReview ? "Could not apply update" : "Could not approve event",
-        approveError.message
+        isApprovedReview
+          ? `${approveError.message || "The importer could not save this update."}\n\nThe review list was refreshed. Check the event before retrying.`
+          : approveError.message
       );
     } finally {
       setWorking(false);

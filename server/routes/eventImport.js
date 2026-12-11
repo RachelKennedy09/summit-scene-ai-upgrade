@@ -362,8 +362,43 @@ router.post("/candidates/:id/approve", authMiddleware, isAdmin, async (req, res)
         req.body?.event || {},
         req.user.userId
       );
-      const publishedEvent = await Event.findById(candidate.approvedEvent);
-      if (!publishedEvent) return res.status(404).json({ message: "The published event no longer exists. Refresh the review list." });
+      let publishedEvent = await Event.findById(candidate.approvedEvent);
+      if (!publishedEvent) {
+        const possibleEvents = await Event.find({
+          town: updatePayload.town,
+          $or: [
+            { date: updatePayload.date },
+            { sourceUrl: updatePayload.sourceUrl },
+            { bookingUrl: updatePayload.bookingUrl },
+            { scheduleType: "recurring" },
+          ],
+        }).select("title town date time locationName location bookingUrl sourceUrl scheduleType recurrence").limit(500);
+        const replacement = findDuplicateEvent(updatePayload, possibleEvents);
+        if (replacement) {
+          candidate.approvedEvent = replacement.event._id;
+          await candidate.save();
+          publishedEvent = await Event.findById(replacement.event._id);
+        } else {
+          updatePayload.needsImportReview = false;
+          updatePayload.importReviewReason = undefined;
+          updatePayload.sourceMissingSince = undefined;
+          updatePayload.sourceMissingChecks = 0;
+          updatePayload.sourceChangeDiff = {};
+          const recreatedEvent = await Event.create(updatePayload);
+          acceptReview(candidate, req.body?.event);
+          candidate.approvedEvent = recreatedEvent._id;
+          candidate.reviewedAt = new Date();
+          candidate.reviewedBy = req.user.userId;
+          await candidate.save();
+          return res.status(201).json({ candidate, event: recreatedEvent, recreated: true });
+        }
+      }
+      if (!publishedEvent) {
+        return res.status(409).json({
+          code: "PUBLISHED_EVENT_MISSING",
+          message: "The linked event was removed and could not be safely restored. Refresh the importer and review possible duplicates.",
+        });
+      }
       updatePayload = keepPublishedManualEdits(
         updatePayload,
         publishedEvent,
@@ -427,8 +462,22 @@ router.post("/candidates/:id/approve", authMiddleware, isAdmin, async (req, res)
     return res.status(201).json({ candidate, event });
   } catch (error) {
     console.error("Error approving import candidate:", error);
-    return res.status(400).json({
-      message: error.message || "Could not approve import candidate.",
+    const validationDetails = error?.name === "ValidationError"
+      ? Object.values(error.errors || {}).map((item) => item.message).filter(Boolean).join(" ")
+      : "";
+    const duplicateDetails = error?.code === 11000
+      ? "A matching imported listing already exists. Refresh the importer and check the existing event."
+      : "";
+    const failedCandidate = req.params.id
+      ? await ImportCandidate.findById(req.params.id).select("status").lean().catch(() => null)
+      : null;
+    const isApplyUpdate = failedCandidate?.status === "approved";
+    const message = validationDetails || duplicateDetails || error.message || "Unexpected database error.";
+    return res.status(validationDetails || duplicateDetails ? 422 : 500).json({
+      code: validationDetails ? "IMPORT_EVENT_VALIDATION_FAILED" : duplicateDetails ? "IMPORT_EVENT_ALREADY_EXISTS" : "IMPORT_ACTION_FAILED",
+      message: isApplyUpdate
+        ? `The importer could not finish saving this update. Refresh the importer before retrying. ${message}`
+        : `The imported event could not be approved. ${message}`,
     });
   }
 });

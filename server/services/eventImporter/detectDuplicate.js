@@ -74,6 +74,16 @@ export function findDuplicateEvent(candidate, existingEvents = []) {
     const recurringMismatch =
       candidateIsRecurring && eventIsRecurring &&
       recurrenceSignature(candidate) !== recurrenceSignature(event);
+    const sameRecurringSeries = candidateIsRecurring && eventIsRecurring &&
+      candidateUrl && eventUrl && candidateUrl === eventUrl &&
+      jaccardSimilarity(candidate?.title, event?.title) >= 0.72 &&
+      !(parseEventTime(candidate?.startTime || candidate?.time) &&
+        parseEventTime(event?.startTime || event?.time) &&
+        parseEventTime(candidate?.startTime || candidate?.time) !==
+        parseEventTime(event?.startTime || event?.time));
+    if (sameRecurringSeries) {
+      return { event, reason: "same recurring series source URL and title", score: 1 };
+    }
     const candidateDate = candidate?.startDate || candidate?.date;
     const eventDate = event?.startDate || event?.date;
     const sameDate = candidateDate && candidateDate === eventDate;

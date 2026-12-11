@@ -82,6 +82,18 @@ export function buildSourceKey(candidate, source = {}) {
   const sourceUrl = normalizeUrl(candidate?.sourceUrl);
   const sourceRootUrl = normalizeUrl(source?.url);
 
+  if (candidate?.scheduleType === "recurring" || candidate?.recurrence) {
+    // A recurring series is one listing even when the source changes its next
+    // occurrence date on every scrape. Keep its identity stable across dates.
+    return [
+      sourceUrl || sourceRootUrl,
+      normalizeSourceKeyPart(candidate?.title),
+      normalizeSourceKeyPart(candidate?.town),
+      normalizeSourceKeyPart(candidate?.venue),
+      parseEventTime(candidate?.startTime),
+    ].filter(Boolean).join("|");
+  }
+
   if (sourceUrl && sourceUrl !== sourceRootUrl) {
     return [sourceUrl, candidate?.startDate || "", parseEventTime(candidate?.startTime) || ""].join("|");
   }
