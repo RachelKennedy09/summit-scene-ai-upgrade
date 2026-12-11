@@ -14,6 +14,7 @@ import {
   getAllEvents,
   createEvent,
   getEventById,
+  getEventImage,
   updateEvent,
   deleteEvent,
   getMyEvents,
@@ -34,6 +35,7 @@ const router = express.Router();
 //   Return all events for the Hub + Map screens.
 //   - Can later support query params for filtering by date, town, category, etc.
 router.get("/", getAllEvents);
+router.get("/:id/image", getEventImage);
 
 // -------------------------------------------
 // AUTHENTICATED ROUTES

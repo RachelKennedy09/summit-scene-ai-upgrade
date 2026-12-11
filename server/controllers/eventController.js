@@ -487,7 +487,28 @@ function decorateCompactEventForResponse(event) {
   return {
     ...eventObject,
     imageUrl: imageUrl.startsWith("data:") ? "" : imageUrl,
+    hasUploadedImage: imageUrl.startsWith("data:image/"),
   };
+}
+
+export async function getEventImage(req, res) {
+  try {
+    if (!/^[a-f\d]{24}$/i.test(String(req.params.id || ""))) {
+      return res.status(404).json({ message: "Event image not found." });
+    }
+    const event = await Event.findById(req.params.id).select("imageUrl").lean();
+    const match = /^data:(image\/(?:png|jpe?g|webp|heic|heif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(event?.imageUrl || "");
+    if (!match) return res.status(404).json({ message: "Event image not found." });
+    const image = Buffer.from(match[2].replace(/\s/g, ""), "base64");
+    if (!image.length || image.length > 5 * 1024 * 1024) {
+      return res.status(404).json({ message: "Event image is unavailable." });
+    }
+    res.set("Cache-Control", "public, max-age=300");
+    res.type(match[1]).send(image);
+  } catch (error) {
+    console.error("Error serving event image:", error);
+    return res.status(500).json({ message: "Could not load event image." });
+  }
 }
 
 function parsePositiveInt(value, fallback) {

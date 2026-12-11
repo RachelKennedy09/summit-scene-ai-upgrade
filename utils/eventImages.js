@@ -27,6 +27,10 @@ const CATEGORY_IMAGE_SOURCES = {
 };
 
 const DEFAULT_EVENT_IMAGE_SOURCE = require("../assets/event-categories/other.png");
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_BASE_URL ||
+  "https://summit-scene-backend.onrender.com";
+const EVENT_IMAGE_API_BASE_URL = API_BASE_URL.replace(/\/+$/, "");
 
 function firstConnectedProfileImage(user) {
   if (!Array.isArray(user?.socialAccounts)) return "";
@@ -38,7 +42,13 @@ function firstConnectedProfileImage(user) {
 
 export function getEventImageUrl(event) {
   const explicitImage = String(event?.imageUrl || "").trim();
+  if (explicitImage.startsWith("data:image/") && event?._id) {
+    return `${EVENT_IMAGE_API_BASE_URL}/api/events/${event._id}/image`;
+  }
   if (explicitImage) return explicitImage;
+  if (event?.hasUploadedImage && event?._id) {
+    return `${EVENT_IMAGE_API_BASE_URL}/api/events/${event._id}/image`;
+  }
 
   if (isImportedEventListing(event)) return "";
 
